@@ -59,17 +59,17 @@ function SearchBox() {
     ...records.map((r) => ({
       title: r.title,
       detail: r.provider + " · " + r.category,
-      href: "/records#" + r.id,
+      href: "/records?show=" + r.id + "#" + r.id,
     })),
     ...visits.map((v) => ({
       title: v.doctor,
       detail: v.specialty + " · " + dateLabel(v.date),
-      href: "/appointments#" + v.id,
+      href: "/appointments?show=" + v.id + "#" + v.id,
     })),
     ...medicines.map((m) => ({
       title: m.name,
       detail: m.dose,
-      href: "/medications#" + m.name.replaceAll(" ", "-"),
+      href: "/medications?show=" + m.status + "#" + m.name.replaceAll(" ", "-"),
     })),
   ];
   const results = query.trim()
@@ -113,7 +113,10 @@ function SearchBox() {
             key={e.href}
             className="rounded-xl p-3 hover:bg-cloud"
             href={e.href}
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+              setQuery("");
+            }}
           >
             <b>{e.title}</b>
             <p className="detail">{e.detail}</p>

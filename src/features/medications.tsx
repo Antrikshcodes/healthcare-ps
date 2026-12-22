@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Bell, BellOff, Pill, Clock3 } from "lucide-react";
 import { useDemo } from "@/hooks/use-demo";
@@ -64,7 +65,9 @@ export function MedicationCard({
 const options = ["Active", "Completed"] as const;
 export function Medications() {
   const { medicines } = useDemo();
-  const [tab, setTab] = useState<Medicine["status"]>("Active");
+  const [tab, setTab] = useState<Medicine["status"]>(
+    useSearchParams().get("show") === "Completed" ? "Completed" : "Active",
+  );
   return (
     <div className="stack">
       <PageHeader

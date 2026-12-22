@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { CalendarPlus, MapPin, Clock, Video } from "lucide-react";
 import { z } from "zod";
@@ -153,7 +154,12 @@ export function AppointmentCard({
 const options = ["Upcoming", "Past"] as const;
 export function Appointments() {
   const { visits, today } = useDemo();
-  const [tab, setTab] = useState<(typeof options)[number]>("Upcoming");
+  const selected = useSearchParams().get("show");
+  const [tab, setTab] = useState<(typeof options)[number]>(
+    visits.some((v) => v.id === selected && v.date < today)
+      ? "Past"
+      : "Upcoming",
+  );
   const past = tab === "Past",
     shown = visits.filter((v) => v.date < today === past);
   if (past) shown.reverse();
