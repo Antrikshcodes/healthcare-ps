@@ -9,9 +9,9 @@ MediBridge brings records, appointments and medication schedules into one patien
 | `/`                                   | Responsive introduction, feature links, product preview and demo privacy notice                                                       |
 | `/dashboard`                          | Saved PDF count, recent uploads, upload shortcut, sample visits, medications and activity                                             |
 | `/records`                            | Private PDF upload, search, filters, sorting, pagination, preview, download, metadata editing and deletion                            |
-| `/appointments`                       | Upcoming and past visits, sample provider selection, local dates and times, duplicate slot and future-time validation                 |
-| `/medications`                        | Active and completed schedules, dosage labels and switches for in-app reminder previews                                               |
-| `/assistant`                          | Conversation history, suggested prompts, scripted navigation help, fallback for free text and a medical disclaimer                    |
+| `/appointments`                       | Account-persisted appointment creation and removal, provider selection, local dates and times, duplicate-slot and future-time validation |
+| `/medications`                        | Account-persisted schedule creation, reminder preferences, completion and removal actions; no notification delivery                    |
+| `/assistant`                          | Conversation history, suggested prompts and authenticated server-side AI chat with medical-safety guidance and disclaimer               |
 | `/settings`                           | Saved account details, notification filters, larger text and hidden notification details                                              |
 | `/login`, `/signup`                   | Email and password access, password visibility, consent and confirmation states                                                       |
 | `/forgot-password`, `/reset-password` | Email recovery request and authenticated password replacement                                                                         |
@@ -20,10 +20,10 @@ MediBridge brings records, appointments and medication schedules into one patien
 
 ### Try the demo
 
-1. Choose **Book Appointment** on the overview. Pick a future date and time. Check the updated count and activity timeline.
+1. Choose **Book Appointment** on the overview. Pick a future date and time. The visit is saved to your account; remove it from the appointment card if needed.
 2. Use **Add Health Record** to upload a fictional PDF. Reload, use workspace search to find it and open its preview. Delete it when finished.
-3. Enable a reminder on **Medications**. Open the bell to see the sample notification. Turn on privacy mode under **Settings** and open the bell again.
-4. Try a suggested prompt in **AI Health Assistant**. Free text receives a fixed explanation of the demo limits.
+3. Add a medication schedule using details provided by your clinician. Toggle its reminder preference, mark it completed or remove it. These preferences are saved, but alerts are not delivered.
+4. Configure `OPENAI_API_KEY` server-side, then ask a general health question in **AI Health Assistant**. The endpoint requires an authenticated account and gives cautious educational information, not diagnosis or treatment.
 
 ## Development
 
@@ -52,12 +52,12 @@ For the browser suite, run `npm run build` and `npx playwright install --only-sh
 | `src/components/brand.tsx` | Linked wordmark and pulse icon                                                                                          |
 | `src/config/navigation.ts` | Sidebar labels, routes and Lucide icons                                                                                 |
 | `src/features`             | Page components, StatCard, HealthRecordCard, AppointmentCard, MedicationCard, demo forms and fictional fixtures         |
-| `src/hooks/use-demo.tsx`   | React context for the current workspace and its in-memory actions                                                       |
+| `src/hooks/use-demo.tsx`   | React context that reads/writes patient-owned appointments and medication schedules through Supabase; local display preferences and activity preview |
 | `src/lib` and `src/types`  | Date helpers, class merging and domain types                                                                            |
 | `public/hero.webp`         | Optimized original AI-generated landing artwork                                                                         |
 | `tests`                    | Node tests and browser checks                                                                                           |
 
-The workspace resolves the local calendar day on first mount after hydration. Demo dates use this session’s day as the reference. Refresh after midnight to reset the relative dates. The workspace layout keeps state across internal navigation. Leaving the workspace or reloading resets the fictional activity and preview preferences. Saved profile values and uploaded documents persist. Chat history lives only on the assistant screen.
+The workspace resolves the local calendar day on first mount after hydration. Demo dates use this session’s day as the reference. Refresh after midnight to reset the relative dates. The workspace layout keeps state across internal navigation. Appointments and medication schedules persist in Supabase; display and notification preview preferences persist in browser local storage. Activity preview and assistant chat history remain session/screen-local. Saved profile values and uploaded documents persist.
 
 ### Design system
 
@@ -98,7 +98,7 @@ All four tables reference `auth.users(id)` with cascading deletion. Remove docum
 | `appointments`   | UUID, owner, title, type, timestamp with timezone, status and optional provider, location and notes. Indexed by owner and time.                                                                                                                        |
 | `medications`    | UUID, owner, name, dosage, frequency, JSON schedule, dates, notes and status. Indexed by owner, status and start date.                                                                                                                                 |
 
-On appointments and medications, authenticated users can create, read, update and delete their own rows through the database API. Those screens still use local fixtures. The owner defaults to `auth.uid()`. Column grants exclude IDs, owners and timestamps. Policies use `USING` to filter visible or mutable rows and `WITH CHECK` to validate the resulting row against the same session user. RLS is the authorization boundary even for direct API calls.
+On appointments and medications, authenticated users can create, read, update and delete their own rows through the database API. The workspace now uses those owner-scoped tables for appointment booking/removal and medication schedule creation, reminder-preference updates, completion and removal. The owner defaults to `auth.uid()`. Column grants exclude IDs, owners and timestamps. Policies use `USING` to filter visible or mutable rows and `WITH CHECK` to validate the resulting row against the same session user. RLS is the authorization boundary even for direct API calls.
 
 ### Request and session flow
 
@@ -139,6 +139,6 @@ The browser suite uses an isolated loopback HTTP fixture started by the test pro
 
 Before relying on a hosted project, verify signup, real email links, password replacement, session renewal and sign-out on that project. Use two test accounts to check profile separation. Confirm all four tables have RLS enabled. Inspect the provider's email and rate-limit settings. Automated checks cannot establish hosted configuration, email delivery or production readiness.
 
-The demo excludes real patient use, live scheduling, reminder delivery, medical advice and live AI. Optional profile values persist until changed or cleared. Use test data only. No compliance certification is claimed.
+The prototype excludes real patient use, external clinic integrations, provider-confirmed/live scheduling, device reminder delivery and clinical medical advice. The AI assistant is an educational chat endpoint that requires server-side OpenAI configuration. Optional profile values persist until changed or cleared. Use test data only. No compliance certification is claimed.
 
 References include the [Supabase SSR setup](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [redirect settings](https://supabase.com/docs/guides/auth/redirect-urls), [profile trigger guidance](https://supabase.com/docs/guides/auth/managing-user-data) and [RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security).
