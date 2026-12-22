@@ -58,6 +58,12 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
     setVisits(items=>sortVisits([...items,fromAppointment(row as AppointmentRow)]));
     log({title:"Visit scheduled with "+visit.doctor,href:"/appointments"});
   }
+  async function addMedicine(input:{name:string;dosage:string;frequency:string;startDate:string;time:string}){
+    const {data:row,error}=await client.from("medications").insert({name:input.name,dosage:input.dosage,frequency:input.frequency,schedule_details:{time:input.time,reminder:false},start_date:input.startDate,status:"active"}).select("id,name,dosage,frequency,schedule_details,start_date,status").single();
+    if(error||!row)throw new Error("Medication schedule could not be saved. Please retry.");
+    setMedicines(items=>[{id:row.id,name:row.name,dose:row.dosage,schedule:input.time,status:"Active",reminder:false},...items]);
+    log({title:"Medication schedule added: "+row.name,href:"/medications"});
+  }
   async function toggleReminder(name:string){
     const medicine=medicines.find(m=>m.name===name);
     if(!medicine)throw new Error("Medication not found.");
@@ -69,7 +75,7 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
     setMedicines(items=>items.map(m=>m.name===name?{...m,reminder:next}:m));
     log({title:"Reminder preference updated for "+name,href:"/medications"});
   }
-  return {name,today,visits,medicines,activity,preferences,setPreferences,book,toggleReminder,loaded};
+  return {name,today,visits,medicines,activity,preferences,setPreferences,book,toggleReminder,addMedicine,loaded};
 }
 const Context=createContext<ReturnType<typeof useWorkspace>|null>(null);
 export function useDemo(){const value=useContext(Context);if(!value)throw Error("Workspace required");return value;}
