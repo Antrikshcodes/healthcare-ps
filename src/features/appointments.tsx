@@ -1,7 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { CalendarPlus, MapPin, Clock, Video } from "lucide-react";
+import { CalendarPlus, MapPin, Clock, Video, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { useDemo } from "@/hooks/use-demo";
 import { providers } from "./demo";
@@ -127,6 +127,9 @@ export function AppointmentCard({
   past?: boolean;
 }) {
   const remote = v.mode === "Video call";
+  const {removeAppointment}=useDemo();
+  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  async function remove(){if(busy||!window.confirm("Remove this appointment from your account?"))return;setBusy(true);setError("");try{await removeAppointment(v.id);}catch(e){setError(e instanceof Error?e.message:"Could not remove appointment.");}finally{setBusy(false);}}
   return (
     <article
       id={v.id}
@@ -157,6 +160,8 @@ export function AppointmentCard({
           {remote ? "Video call" : v.place}
         </p>
       </div>
+      {!past&&<div className="row"><Button variant="ghost" disabled={busy} onClick={()=>void remove()}><Trash2/>Remove appointment</Button></div>}
+      {error&&<p role="alert" className="text-red-700 text-sm">{error}</p>}
     </article>
   );
 }
@@ -176,7 +181,7 @@ export function Appointments() {
     <div className="stack">
       <PageHeader
         title="Appointments"
-        subtitle="Plan a demo visit or review past appointments."
+        subtitle="Manage appointments saved to your private account. Scheduling here does not contact a clinic."
       >
         <BookVisit onBooked={() => setTab("Upcoming")} />
       </PageHeader>
