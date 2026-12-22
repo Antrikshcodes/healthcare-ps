@@ -81,17 +81,17 @@ export function recordProvider(owner, origin) {
         const inserted=(Array.isArray(body)?body:[body]).map((entry)=>({id:randomUUID(),user_id:owner,status:entry.status||"scheduled",...entry,created_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
         collection.push(...inserted);
         res.setHeader("Preference","return=representation");
-        return send(201,inserted);
+        return send(201,req.headers.accept?.includes("vnd.pgrst.object")?inserted[0]:inserted);
       }
       if (req.method === "PATCH") {
         const found=collection.filter(matches);
         for(const row of found) Object.assign(row,body,{updated_at:new Date().toISOString()});
-        return send(200,found);
+        return send(200,req.headers.accept?.includes("vnd.pgrst.object")?found[0]||null:found);
       }
       if (req.method === "DELETE") {
         const found=collection.filter(matches);
         for(const row of found) collection.splice(collection.indexOf(row),1);
-        return send(200,found);
+        return send(200,req.headers.accept?.includes("vnd.pgrst.object")?found[0]||null:found);
       }
     }
     const filters = url.searchParams;
