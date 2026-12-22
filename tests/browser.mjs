@@ -1,3 +1,4 @@
+import { PDFDocument } from "pdf-lib";
 import { chromium } from "playwright";
 import { strict as assert } from "node:assert";
 import { spawn } from "node:child_process";
@@ -114,8 +115,25 @@ try {
   await button("Collapse sidebar").click();
   await button("Expand sidebar").click();
   await button("Add Health Record").click();
-  await button("Add sample record").click();
-  await page.getByText("Vision screening", { exact: true }).waitFor();
+  const pdf = await PDFDocument.create();
+  pdf.addPage().drawText("Fictional page one");
+  pdf.addPage().drawText("Fictional page two");
+  const bytes = Buffer.from(await pdf.save());
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "sample.pdf",
+      mimeType: "application/pdf",
+      buffer: bytes,
+    });
+  await field("Record title").fill("Example document");
+  await field("Category").selectOption("Lab Report");
+  await field("Provider (optional)").fill("Example clinic");
+  await button("Upload PDF").click();
+  await page.getByRole("heading", { name: "Example document" }).waitFor();
+  await page.reload();
+  await button("View Example document").waitFor();
+  console.log("Private upload and dashboard refresh passed");
   await button("Book Appointment").click();
   await page.locator("input[type=date]").fill("2099-12-15");
   await page.locator("input[type=time]").fill("11:35");
@@ -126,7 +144,7 @@ try {
   await button("Past").click();
   await page.getByText("Dr. James Park").waitFor();
   await button("Search workspace").click();
-  await page.getByLabel("Search demo data").fill("Amoxicillin");
+  await page.getByLabel("Search workspace data").fill("Amoxicillin");
   await page.getByRole("link", { name: /Amoxicillin/ }).click();
   await page.getByRole("heading", { name: "Amoxicillin" }).waitFor();
   await button("Active").click();
@@ -136,11 +154,35 @@ try {
   await page.setViewportSize({ width: 360, height: 800 });
   await button("Open navigation").click();
   await byRole("link", "Health Records").click();
-  await button("Lab report").click();
-  await page.getByLabel("Search health records").fill("blood");
-  await button("View Complete blood panel").click();
+  await field("Record category").selectOption("Lab Report");
+  await field("Search health records").fill("clinic");
+  await button("View Example document").click();
+  await page.locator('canvas[aria-label="PDF page 1 of 2"]').waitFor();
+  await button("Next page").click();
+  await page.locator('canvas[aria-label="PDF page 2 of 2"]').waitFor();
+  await button("Zoom in").click();
+  await page.getByText("125%").waitFor();
+  await button("Fit to width").click();
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Download Example document" })
+    .click();
+  assert.equal((await download).suggestedFilename(), "sample.pdf");
+  assert.ok(provider.records.signatures >= 2);
+  console.log("PDF rendering, navigation and download passed");
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await button("Edit Example document").click();
+  await field("Record title").fill("Updated title");
+  await button("Save changes").click();
+  await button("Delete Updated title").click();
+  await button("Cancel").click();
+  await button("Delete Updated title").click();
+  await button("Delete permanently").click();
+  await button("Show all records").click();
+  await page.getByText("No health records yet", { exact: true }).waitFor();
+  console.log("Search, edit, delete confirmation and empty state passed");
   await button("Profile menu").click();
   await byRole("link", "Profile & settings").click();
   await field("Full name").fill("Taylor Example");
@@ -150,7 +192,7 @@ try {
   assert.equal(await field("Full name").inputValue(), "Taylor Example");
   await byRole("switch", "Larger workspace text").click();
   await button("Notifications").click();
-  await page.getByText("Demo notifications").waitFor();
+  await page.getByRole("dialog", { name: "Notifications" }).waitFor();
   await page.keyboard.press("Escape");
   await button("Open navigation").click();
   await byRole("link", "AI Health Assistant").click();
