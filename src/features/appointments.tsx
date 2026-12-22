@@ -29,9 +29,10 @@ export function BookVisit({
   onBooked?: () => void;
 }) {
   const [open, setOpen] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [pending, setPending] = useState(false);
   const { visits, today, book } = useDemo();
-  function submit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const parsed = formSchema.safeParse(
       Object.fromEntries(new FormData(e.currentTarget)),
@@ -48,14 +49,22 @@ export function BookVisit({
       setError("This time is already on your calendar. Choose another slot.");
       return;
     }
-    book({ ...slot, ...providers[provider], id: "v" + (visits.length + 1) });
-    onBooked?.();
-    setOpen(false);
+    setPending(true);
+    setError("");
+    try {
+      await book({ ...slot, ...providers[provider], id: "pending" });
+      onBooked?.();
+      setOpen(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Appointment could not be saved. Please retry.");
+    } finally {
+      setPending(false);
+    }
   }
   return (
     <Dialog
       title="Schedule appointment"
-      description="Create a sample visit on this device. No clinic will be contacted."
+      description="Save an appointment to your private account. This does not contact a clinic or provider."
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -105,7 +114,7 @@ export function BookVisit({
             {error}
           </p>
         )}
-        <Button type="submit">Add demo appointment</Button>
+        <Button type="submit" disabled={pending}>{pending ? "Saving appointment…" : "Save appointment"}</Button>
       </form>
     </Dialog>
   );

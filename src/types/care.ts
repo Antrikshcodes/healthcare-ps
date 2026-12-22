@@ -1,17 +1,3 @@
-export type Visit = {
-  id: string;
-  doctor: string;
-  specialty: string;
-  date: string;
-  time: string;
-  mode: "In person" | "Video call";
-  place: string;
-};
-export type Medicine = {
-  name: string;
-  dose: string;
-  schedule: string;
-  status: "Active" | "Completed";
-  reminder: boolean;
-};
-export type Activity = { title: string; when: string; href: string };
+export type Visit={id:string;doctor:string;specialty:string;date:string;time:string;mode:"In person"|"Video call";place:string};
+export type Medicine={id?:string;name:string;dose:string;schedule:string;status:"Active"|"Completed";reminder:boolean};
+export type Activity={title:string;when:string;href:string};

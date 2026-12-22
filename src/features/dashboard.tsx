@@ -66,7 +66,7 @@ function SectionHeading({ title, href }: { title: string; href: string }) {
   );
 }
 export function Dashboard() {
-  const { name, visits, medicines, activity, today } = useDemo();
+  const { name, visits, medicines, activity, today, loaded } = useDemo();
   const { recent, refresh } = useRecords();
   const upcoming = visits.filter((v) => v.date >= today);
   const active = medicines.filter((m) => m.status === "Active");
@@ -134,7 +134,13 @@ export function Dashboard() {
         <div className="stack">
           <section className="grid gap-2">
             <SectionHeading title="Next appointment" href="/appointments" />
-            <AppointmentCard visit={upcoming[0]} />
+            {!loaded ? (
+              <p className="panel p-5 text-muted" role="status">Loading appointments…</p>
+            ) : upcoming[0] ? (
+              <AppointmentCard visit={upcoming[0]} />
+            ) : (
+              <div className="panel p-5"><p className="text-muted">No upcoming appointments.</p><div className="mt-3"><BookVisit /></div></div>
+            )}
           </section>
           <section className="panel px-5 pt-3">
             <SectionHeading title="Recent records" href="/records" />
@@ -168,9 +174,9 @@ export function Dashboard() {
           <section className="panel px-5 pt-3 pb-1">
             <SectionHeading title="Today’s medications" href="/medications" />
             <div className="divide-y divide-line">
-              {active.map((m) => (
-                <MedicationCard medicine={m} key={m.name} compact />
-              ))}
+              {!loaded ? <p className="py-4 text-muted" role="status">Loading medication schedules…</p> : active.length ? active.map((m) => (
+                <MedicationCard medicine={m} key={m.id || m.name} compact />
+              )) : <p className="py-4 text-muted">No active medication schedules.</p>}
             </div>
           </section>
           <section className="panel p-5" id="activity">
