@@ -38,7 +38,7 @@ export function Settings({ profile }: { profile: Profile }) {
     <div className="stack max-w-3xl">
       <PageHeader
         title="Settings"
-        subtitle="Profile changes are saved. Display and notification preferences reset on refresh."
+        subtitle="Profile details are saved to your account. Display and notification preview preferences are saved locally on this browser."
       />
       <ProfileForm profile={profile} />
       <section className="panel p-5">
