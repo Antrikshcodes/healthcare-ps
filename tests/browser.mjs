@@ -236,6 +236,8 @@ try {
   await page.reload();
   assert.equal(await field("Full name").inputValue(), "Taylor Example");
   await byRole("switch", "Larger workspace text").click();
+  await page.reload();
+  assert.equal(await byRole("switch", "Larger workspace text").getAttribute("aria-checked"), "true");
   await button("Notifications").click();
   await page.getByRole("dialog", { name: "Notifications" }).waitFor();
   await page.keyboard.press("Escape");
