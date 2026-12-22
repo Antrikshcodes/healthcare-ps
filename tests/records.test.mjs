@@ -88,6 +88,13 @@ test("server checks the actual PDF bytes, length, type, trailer, cross-reference
   ]) {
     assert.equal(await validPdf(blob(bad), bad.length), false);
   }
+  pdf.catalog.set(
+    PDFName.of("OpenAction"),
+    pdf.context.obj({ S: "JavaScript", JS: "Disabled" }),
+  );
+  const nested = await pdf.save();
+  assert.equal(await validPdf(blob(nested), nested.length), false);
+  pdf.catalog.delete(PDFName.of("OpenAction"));
   pdf.catalog.set(PDFName.of("JS"), PDFName.of("Disabled"));
   const active = await pdf.save();
   assert.equal(await validPdf(blob(active), active.length), false);

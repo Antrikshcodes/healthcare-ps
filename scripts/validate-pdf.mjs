@@ -1,5 +1,5 @@
 import { parentPort, workerData } from "node:worker_threads";
-import { PDFDocument, PDFDict, PDFName, PDFRawStream } from "pdf-lib";
+import { PDFDocument, PDFArray, PDFDict, PDFName, PDFRawStream } from "pdf-lib";
 
 // Parse untrusted input outside the request event loop. Return only a verdict.
 async function validate(bytes) {
@@ -45,20 +45,24 @@ async function validate(bytes) {
     "SubmitForm",
     "ImportData",
   ]);
-  for (const [, object] of doc.context.enumerateIndirectObjects()) {
-    const dict = object instanceof PDFRawStream ? object.dict : object;
-    if (
-      dict instanceof PDFDict &&
-      dict
+  // PDF actions may be nested directly in an array or dictionary. References
+  // are covered separately by the indirect object enumeration.
+  function safe(object, depth = 0) {
+    if (depth > 64) return false;
+    if (object instanceof PDFName) return !unsafe.has(object.decodeText());
+    if (object instanceof PDFRawStream) return safe(object.dict, depth + 1);
+    if (object instanceof PDFArray)
+      return object.asArray().every((item) => safe(item, depth + 1));
+    if (object instanceof PDFDict)
+      return object
         .entries()
-        .some(
-          ([key, value]) =>
-            unsafe.has(key.decodeText()) ||
-            (value instanceof PDFName && unsafe.has(value.decodeText())),
-        )
-    )
-      return false;
+        .every(
+          ([key, value]) => safe(key, depth + 1) && safe(value, depth + 1),
+        );
+    return true;
   }
+  for (const [, object] of doc.context.enumerateIndirectObjects())
+    if (!safe(object)) return false;
   return doc.getPages().every((page) => {
     const { width, height } = page.getSize();
     return [width, height].every(
