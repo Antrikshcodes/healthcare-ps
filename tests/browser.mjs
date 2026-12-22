@@ -51,6 +51,20 @@ try {
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (response) => {
+    if (response.status() >= 400) {
+      const path = new URL(response.url()).pathname;
+      console.log(
+        "Request failed",
+        path === "/api/records"
+          ? "records API"
+          : path.startsWith("/storage/")
+            ? "Storage"
+            : "other",
+        response.status(),
+      );
+    }
+  });
   const byRole = (role, name) => page.getByRole(role, { name, exact: true });
   const button = (name) => byRole("button", name);
   const field = (name) => page.getByLabel(name, { exact: true });
@@ -119,15 +133,13 @@ try {
   pdf.addPage().drawText("Fictional page one");
   pdf.addPage().drawText("Fictional page two");
   const bytes = Buffer.from(await pdf.save());
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "sample.pdf",
-      mimeType: "application/pdf",
-      buffer: bytes,
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "sample.pdf",
+    mimeType: "application/pdf",
+    buffer: bytes,
+  });
   await field("Record title").fill("Example document");
-  await field("Category").selectOption("Lab Report");
+  await byRole("combobox", "Category").selectOption("Lab Report");
   await field("Provider (optional)").fill("Example clinic");
   await button("Upload PDF").click();
   await page.getByRole("heading", { name: "Example document" }).waitFor();
