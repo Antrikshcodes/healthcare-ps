@@ -3,6 +3,7 @@ import { WorkspaceShell } from "@/components/layout/workspace";
 import { Logout } from "@/features/auth/logout";
 import { readProfile } from "@/lib/auth/profile";
 import { readSettings } from "@/lib/supabase/config";
+export const dynamic = "force-dynamic";
 export default async function WorkspaceLayout({
   children,
 }: {
