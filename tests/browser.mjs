@@ -68,6 +68,14 @@ try {
   const byRole = (role, name) => page.getByRole(role, { name, exact: true });
   const button = (name) => byRole("button", name);
   const field = (name) => page.getByLabel(name, { exact: true });
+  const recordPost = (data, extra = {}) =>
+    page.request.post("/api/records", {
+      data,
+      headers: { "x-medibridge": "records", ...extra },
+    });
+  const signedOut = await recordPost({ action: "unfinished" });
+  assert.equal(signedOut.status(), 401);
+  assert.match(signedOut.headers()["cache-control"], /no-store/);
   for (const route of routes.slice(1)) {
     await page.goto(route);
     assert.equal(new URL(page.url()).pathname, "/login");
@@ -145,6 +153,28 @@ try {
   await page.getByRole("heading", { name: "Example document" }).waitFor();
   await page.reload();
   await button("View Example document").waitFor();
+  const guessed = await recordPost({
+    action: "access",
+    id: crypto.randomUUID(),
+  });
+  assert.equal(guessed.status(), 404);
+  assert.equal((await guessed.json()).url, undefined);
+  assert.equal(provider.records.signatures, 0);
+  assert.equal(
+    (
+      await recordPost(
+        { action: "unfinished" },
+        { "sec-fetch-site": "cross-site" },
+      )
+    ).status(),
+    403,
+  );
+  assert.equal(
+    (
+      await recordPost({ action: "unfinished", payload: "a".repeat(33000) })
+    ).status(),
+    400,
+  );
   console.log("Private upload and dashboard refresh passed");
   await button("Book Appointment").click();
   await page.locator("input[type=date]").fill("2099-12-15");

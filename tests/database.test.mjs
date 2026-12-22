@@ -207,6 +207,40 @@ insert into auth.users values ('${alice}','alice@example.test','{"full_name":"Al
       assert.equal((await rows(finish))[0].removed, true);
     },
   );
+  await t.test(
+    "owner search filters provider and category, sorts and pages ready records",
+    async () => {
+      await db.exec(`reset role;
+    insert into health_records(id,user_id,title,record_type,record_date,provider_name,file_state,storage_path,mime_type,file_size,original_file_name)
+    select id,'${alice}',title,category,day::date,'Sample Clinic','ready','${alice}/'||id::text||'/document.pdf','application/pdf',900,'test.pdf'
+    from (values
+      (gen_random_uuid(),'Zebra','Other','2026-01-01'),
+      (gen_random_uuid(),'Alpha','Lab Report','2026-01-03'),
+      (gen_random_uuid(),'Beta','Lab Report','2026-01-02')
+    ) as sample(id,title,category,day);`);
+      await login(alice);
+      const titles = async (args) =>
+        (await rows("select title from search_health_records" + args)).map(
+          (r) => r.title,
+        );
+      assert.deepEqual(await titles("('clinic','All','oldest')"), [
+        "Zebra",
+        "Beta",
+        "Alpha",
+      ]);
+      assert.deepEqual(await titles("('LAB','All','recent')"), [
+        "Alpha",
+        "Beta",
+      ]);
+      assert.deepEqual(
+        await titles("('','Lab Report','alpha') limit 1 offset 1"),
+        ["Beta"],
+      );
+      assert.deepEqual(await titles("('%','All','recent')"), []);
+      await login(bob);
+      assert.deepEqual(await titles("('clinic','All','recent')"), []);
+    },
+  );
   for (const [table, columns, values, field] of fixtures)
     await t.test(
       table + " isolates reads, inserts, updates and deletes",
