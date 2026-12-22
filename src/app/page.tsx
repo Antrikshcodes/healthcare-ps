@@ -56,7 +56,7 @@ const features = [
 ] as const;
 const wrap = "mx-auto w-[88%] max-w-[1200px]";
 const floatCard =
-  "absolute flex items-center gap-3 rounded-[18px] border border-white bg-white p-3.5 pr-5 shadow-[0_12px_40px_#122e3026] max-sm:scale-[.82]";
+  "absolute flex items-center gap-3 rounded-[18px] border border-white bg-white p-3.5 pr-5 shadow-[0_12px_40px_#122e3026] max-[970px]:scale-[.8] max-[420px]:scale-[.7]";
 function HeroPhoto() {
   return (
     <div className="relative mx-auto w-[95%] max-w-[550px] lg:mr-2">
@@ -74,9 +74,7 @@ function HeroPhoto() {
         alt="A woman smiling as she checks her phone by a sunny window"
       />
       <div
-        className={
-          floatCard + " top-[11%] -left-[6%] origin-left lg:-left-[9%]"
-        }
+        className={floatCard + " top-[8%] -left-[6%] origin-left lg:-left-[9%]"}
       >
         <Tile icon={FileHeart} />
         <div>
@@ -104,7 +102,7 @@ export default function Home() {
         <Brand />
         <nav
           aria-label="Home"
-          className="hidden items-center gap-10 font-medium text-[#3d5452] md:flex"
+          className="hidden items-center gap-7 font-medium text-[#3d5452] lg:gap-10 md:flex"
         >
           {links.map(([name, url]) => (
             <a className="hover:text-brand" key={url} href={url}>
@@ -142,7 +140,7 @@ export default function Home() {
               <span className="inline-flex items-center gap-2 rounded-full border border-[#cae7de] bg-[#e2f4ed] px-3.5 py-1.5 text-[13px] font-medium text-brand">
                 <Sparkles size={16} /> Personal health workspace
               </span>
-              <h1 className="mt-6 text-[clamp(52px,6.05vw,88px)] leading-[1.01] font-[560] tracking-[-.065em]">
+              <h1 className="mt-6 text-[clamp(52px,6.05vw,88px)] leading-[1.01] font-[550] tracking-[-.065em]">
                 Your Health.
                 <br />
                 Connected.

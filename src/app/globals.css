@@ -109,3 +109,21 @@
     transition-duration: 0s !important;
   }
 }
+
+html:has(.large-type) {
+  font-size: 112.5%;
+}
+body:has(.large-type) {
+  font-size: 1rem;
+}
+@media (max-width: 479px) {
+  .field {
+    font-size: 16px;
+  }
+  input[type="date"],
+  input[type="time"] {
+    display: block;
+    min-width: 0;
+    appearance: none;
+  }
+}
