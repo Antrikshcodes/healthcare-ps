@@ -35,7 +35,7 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
     catch { /* Nonessential display preferences remain at their previous snapshot. */ }
   }
   const [loaded,setLoaded]=useState(false);
-  const client=useMemo(()=>browserClient(settings),[settings.url,settings.key]);
+  const client=useMemo(()=>browserClient(settings),[settings]);
 
   useEffect(()=>{
     let active=true;
