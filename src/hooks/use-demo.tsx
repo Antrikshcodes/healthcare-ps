@@ -1,33 +1,41 @@
 "use client";
-import { useContext, createContext, useState, useSyncExternalStore, useEffect } from "react";
+import { useContext, createContext, useState, useSyncExternalStore, useEffect, useMemo, type SetStateAction } from "react";
 import { createDemo, initialActivity, initialMedicines } from "@/features/demo";
 import { dateKey, sortVisits } from "@/lib/dates";
-import type { Visit, Activity, Medicine } from "@/types/care";
+import type { Visit, Activity } from "@/types/care";
 import { appointmentFromRow, medicationFromRow, type AppointmentRow, type MedicationRow } from "@/lib/care-mapping";
 import { LoadingState } from "@/components/ui/shared";
 import { browserClient } from "@/lib/supabase/browser";
 import type { PublicSettings } from "@/lib/supabase/config";
 
 const defaults = { visits: true, records: true, large: false, private: false };
+type Preferences=typeof defaults;
+function preferenceSnapshot(){
+ try {
+  const value=JSON.parse(window.localStorage.getItem("medibridge-preferences")||"{}");
+  return JSON.stringify({visits:typeof value.visits==="boolean"?value.visits:defaults.visits,records:typeof value.records==="boolean"?value.records:defaults.records,large:typeof value.large==="boolean"?value.large:defaults.large,private:typeof value.private==="boolean"?value.private:defaults.private});
+ } catch { return JSON.stringify(defaults); }
+}
+function subscribePreferences(callback:()=>void){
+ window.addEventListener("storage",callback);
+ window.addEventListener("medibridge-preferences-change",callback);
+ return ()=>{window.removeEventListener("storage",callback);window.removeEventListener("medibridge-preferences-change",callback);};
+}
 
 function useWorkspace(today:string,name:string,userId:string,settings:PublicSettings) {
   const [data]=useState(()=>createDemo(today));
   const [visits,setVisits]=useState(data.visits);
   const [medicines,setMedicines]=useState(initialMedicines);
   const [activity,setActivity]=useState(initialActivity);
-  const [preferences,setPreferences]=useState(defaults);
+  const preferenceJson=useSyncExternalStore(subscribePreferences,preferenceSnapshot,()=>JSON.stringify(defaults));
+  const preferences=JSON.parse(preferenceJson) as Preferences;
+  function setPreferences(next:SetStateAction<Preferences>){
+    const value=typeof next==="function"?(next as (previous:Preferences)=>Preferences)(preferences):next;
+    try { window.localStorage.setItem("medibridge-preferences",JSON.stringify(value));window.dispatchEvent(new Event("medibridge-preferences-change")); }
+    catch { /* Nonessential display preferences remain at their previous snapshot. */ }
+  }
   const [loaded,setLoaded]=useState(false);
-  useEffect(()=>{
-    try {
-      const saved=window.localStorage.getItem("medibridge-preferences:"+userId);
-      if(saved){const parsed=JSON.parse(saved);if(parsed&&typeof parsed==="object")setPreferences({...defaults,...parsed});}
-    } catch { /* Storage can be unavailable; defaults remain usable. */ }
-  },[userId]);
-  useEffect(()=>{
-    try { window.localStorage.setItem("medibridge-preferences:"+userId,JSON.stringify(preferences)); }
-    catch { /* Nonessential display preferences remain in session state. */ }
-  },[preferences,userId]);
-  const client=browserClient(settings);
+  const client=useMemo(()=>browserClient(settings),[settings.url,settings.key]);
 
   useEffect(()=>{
     let active=true;
@@ -43,7 +51,7 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
     }
     void load();
     return ()=>{active=false;};
-  },[userId,settings.url,settings.key]);
+  },[userId,client]);
 
   function log(entry:Omit<Activity,"when">){setActivity(items=>[{...entry,when:"Just now"},...items]);}
 
