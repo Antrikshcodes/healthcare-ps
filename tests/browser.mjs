@@ -195,7 +195,7 @@ try {
   await button("Active").click();
   const reminder = button("Reminder for Vitamin D3");
   await reminder.click();
-  assert.equal(await reminder.getAttribute("aria-pressed"), "false");
+  await page.waitForFunction(() => document.querySelector('[aria-label="Reminder for Vitamin D3"]')?.getAttribute("aria-pressed") === "false");
   await page.setViewportSize({ width: 360, height: 800 });
   await button("Open navigation").click();
   await byRole("link", "Health Records").click();
@@ -254,9 +254,9 @@ try {
   await page.reload();
   await page.getByRole("heading", { name: "Fictional Test Medicine" }).waitFor();
   await button("Reminder for Fictional Test Medicine").click();
-  assert.equal(await button("Reminder for Fictional Test Medicine").getAttribute("aria-pressed"), "true");
+  await page.waitForFunction(() => document.querySelector('[aria-label="Reminder for Fictional Test Medicine"]')?.getAttribute("aria-pressed") === "true");
   await page.reload();
-  assert.equal(await button("Reminder for Fictional Test Medicine").getAttribute("aria-pressed"), "true");
+  await page.waitForFunction(() => document.querySelector('[aria-label="Reminder for Fictional Test Medicine"]')?.getAttribute("aria-pressed") === "true");
   await button("Open navigation").click();
   await byRole("link", "AI Health Assistant").click();
   await field("Message the health assistant").fill("What should I ask my doctor?");
