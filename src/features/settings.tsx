@@ -1,6 +1,8 @@
 "use client";
 import { Switch } from "radix-ui";
-import { UserRound, Bell, Type, ShieldCheck } from "lucide-react";
+import { ProfileForm } from "@/features/profile/profile-form";
+import type { Profile } from "@/lib/auth/validation";
+import { Bell, Type, ShieldCheck } from "lucide-react";
 import { PageHeader, Tile } from "@/components/ui/shared";
 import { useDemo } from "@/hooks/use-demo";
 function Preference({
@@ -31,37 +33,14 @@ function Preference({
     </div>
   );
 }
-export function Settings() {
-  const { preferences, setPreferences } = useDemo();
+export function Settings({ profile }: { profile: Profile }) {
   return (
     <div className="stack max-w-3xl">
       <PageHeader
         title="Settings"
-        subtitle="Changes apply to this demo until you refresh the page."
+        subtitle="Profile changes are saved. Display and notification preferences reset on refresh."
       />
-      <section className="panel grid gap-4 p-5">
-        <h2 className="row">
-          <Tile icon={UserRound} />
-          Profile
-        </h2>
-        <label className="label">
-          Demo profile
-          <select
-            className="field"
-            value={preferences.name}
-            onChange={(e) =>
-              setPreferences({ ...preferences, name: e.target.value })
-            }
-          >
-            {["Alex Morgan", "Sam Rivera", "Avery Chen"].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <p className="detail">
-          This changes the displayed name and avatar only.
-        </p>
-      </section>
+      <ProfileForm profile={profile} />
       <section className="panel p-5">
         <h2 className="row mb-3">
           <Tile icon={Bell} tone="blue" />
