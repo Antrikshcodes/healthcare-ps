@@ -7,14 +7,6 @@ export type Visit = {
   mode: "In person" | "Video call";
   place: string;
 };
-export type HealthRecord = {
-  id: string;
-  title: string;
-  category: "Lab report" | "Prescription" | "Imaging" | "Visit note";
-  date: string;
-  provider: string;
-  summary: string;
-};
 export type Medicine = {
   name: string;
   dose: string;

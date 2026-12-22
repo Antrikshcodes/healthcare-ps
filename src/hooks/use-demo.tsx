@@ -7,7 +7,7 @@ import {
 } from "react";
 import { createDemo, initialActivity, initialMedicines } from "@/features/demo";
 import { dateKey, sortVisits } from "@/lib/dates";
-import type { Visit, HealthRecord, Activity } from "@/types/care";
+import type { Visit, Activity } from "@/types/care";
 import { LoadingState } from "@/components/ui/shared";
 const defaults = {
   visits: true,
@@ -18,7 +18,6 @@ const defaults = {
 function useWorkspace(today: string, name: string) {
   const [data] = useState(() => createDemo(today));
   const [visits, setVisits] = useState(data.visits);
-  const [records, setRecords] = useState(data.records);
   const [medicines, setMedicines] = useState(initialMedicines);
   const [activity, setActivity] = useState(initialActivity);
   const [preferences, setPreferences] = useState(defaults);
@@ -32,10 +31,6 @@ function useWorkspace(today: string, name: string) {
       href: "/appointments",
     });
   }
-  function addRecord(record: HealthRecord) {
-    setRecords((items) => [record, ...items]);
-    log({ title: record.title + " added", href: "/records" });
-  }
   function toggleReminder(name: string) {
     setMedicines((items) =>
       items.map((m) => (m.name === name ? { ...m, reminder: !m.reminder } : m)),
@@ -46,13 +41,11 @@ function useWorkspace(today: string, name: string) {
     name,
     today,
     visits,
-    records,
     medicines,
     activity,
     preferences,
     setPreferences,
     book,
-    addRecord,
     toggleReminder,
   };
 }

@@ -1,4 +1,4 @@
-import type { HealthRecord, Medicine, Visit, Activity } from "@/types/care";
+import type { Medicine, Visit, Activity } from "@/types/care";
 import { dateKey } from "@/lib/dates";
 export const providers = [
   {
@@ -48,7 +48,6 @@ export const initialMedicines: Medicine[] = [
   },
 ];
 export const initialActivity: Activity[] = [
-  { title: "Blood panel added", when: "Yesterday", href: "/records" },
   { title: "Eye exam scheduled", when: "2 days ago", href: "/appointments" },
   {
     title: "Reminder enabled for Vitamin D3",
@@ -92,61 +91,5 @@ export function createDemo(today: string) {
       mode: "In person",
     },
   ];
-  const records: HealthRecord[] = [
-    {
-      id: "r1",
-      title: "Complete blood panel",
-      category: "Lab report",
-      provider: "Northstar Labs",
-      date: day(-1),
-      summary:
-        "Sample report index for the annual checkup. Includes a cover page and two result sheets. No test values are shown.",
-    },
-    {
-      id: "r2",
-      title: "Dermatology consultation",
-      category: "Visit note",
-      provider: "Lakeview Medical Centre",
-      date: day(-8),
-      summary:
-        "Video appointment with Dr. James Park. The sample note includes an appointment summary and a list of attachments.",
-    },
-    {
-      id: "r3",
-      title: "Prescription summary",
-      category: "Prescription",
-      provider: "Cedar Grove Clinic",
-      date: day(-26),
-      summary:
-        "A fictional medication list from the general medicine visit. Open Medications to preview the schedule.",
-    },
-    {
-      id: "r4",
-      title: "Left wrist X-ray",
-      category: "Imaging",
-      provider: "Northstar Imaging",
-      date: day(-46),
-      summary:
-        "Two views listed in this sample imaging entry. Image files and findings are omitted.",
-    },
-    {
-      id: "r5",
-      title: "Lipid panel",
-      category: "Lab report",
-      provider: "Northstar Labs",
-      date: day(-58),
-      summary:
-        "Sample laboratory entry linked to a routine checkup. No results are included.",
-    },
-    {
-      id: "r6",
-      title: "Annual eye exam",
-      category: "Visit note",
-      provider: "Willow Eye Clinic",
-      date: day(-365),
-      summary:
-        "Sample visit summary from last year’s appointment with Dr. Meera Roy.",
-    },
-  ];
-  return { visits, records };
+  return { visits };
 }
