@@ -1,6 +1,6 @@
 # MediBridge AI
 
-MediBridge pairs a Supabase account and editable profile with a private PDF library and sample care activities. This is a development prototype. Do not enter real patient information.
+MediBridge pairs a Supabase account and editable profile with a private PDF library, saved appointments and medication schedules, and a safety-focused AI health assistant. This is a development prototype. Do not enter real patient information.
 
 <img src="public/hero.webp" width="340" alt="MediBridge AI landing page artwork" />
 
