@@ -6,7 +6,14 @@ export function recordProvider(owner, origin) {
   const rows = new Map(),
     files = new Map(),
     links = new Map(),
-    careRows = { appointments: [], medications: [] };
+    careRows = {
+      appointments: [{id:randomUUID(),user_id:owner,title:"Dr. James Park",provider_name:"Dermatology",appointment_type:"Video call",appointment_at:new Date(Date.now()-8*86400000).toISOString(),location:"Lakeview Medical Centre",status:"scheduled",notes:null,created_at:new Date().toISOString(),updated_at:new Date().toISOString()}],
+      medications: [
+        {id:randomUUID(),user_id:owner,name:"Vitamin D3",dosage:"1,000 IU",frequency:"Daily",schedule_details:{time:"08:00",reminder:true},start_date:new Date().toISOString().slice(0,10),status:"active",created_at:new Date().toISOString(),updated_at:new Date().toISOString()},
+        {id:randomUUID(),user_id:owner,name:"Cetirizine",dosage:"10 mg",frequency:"Daily",schedule_details:{time:"13:00",reminder:false},start_date:new Date().toISOString().slice(0,10),status:"active",created_at:new Date().toISOString(),updated_at:new Date().toISOString()},
+        {id:randomUUID(),user_id:owner,name:"Amoxicillin",dosage:"500 mg",frequency:"As directed",schedule_details:{time:"09:00",reminder:false},start_date:new Date().toISOString().slice(0,10),status:"completed",created_at:new Date().toISOString(),updated_at:new Date().toISOString()}
+      ]
+    };
   const state = { failRemove: false, signatures: 0 };
   async function storage(req, res, send, url, authorized) {
     const key = url.pathname.replace(
