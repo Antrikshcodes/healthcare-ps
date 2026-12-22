@@ -1,3 +1,5 @@
+import type { PublicSettings } from "@/lib/supabase/config";
+import { Logout } from "@/features/auth/logout";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -39,7 +41,7 @@ function Dropdown({
           collisionPadding={12}
           className="panel z-30 grid max-h-[70dvh] w-[min(310px,90vw)] gap-1 overflow-auto p-3 shadow-lg"
         >
-          <h2 className="p-2 text-base">{title}</h2>
+          <h2 className="p-2 text-base wrap-anywhere">{title}</h2>
           {children}
         </Popover.Content>
       </Popover.Portal>
@@ -131,10 +133,10 @@ function SearchBox() {
     </Dialog>
   );
 }
-export function AppHeader() {
+export function AppHeader({ settings }: { settings: PublicSettings }) {
   const path = usePathname(),
     [menu, setMenu] = useState(false);
-  const { preferences: p, visits, records, medicines, today } = useDemo();
+  const { name, preferences: p, visits, records, medicines, today } = useDemo();
   const next = visits.find((v) => v.date >= today);
   const alerts = [
     ...(p.visits && next
@@ -164,7 +166,7 @@ export function AppHeader() {
         <Dialog
           drawer
           title="MediBridge AI"
-          description="Fictional data only. Changes reset on refresh."
+          description="Your profile is saved. Care data is fictional."
           open={menu}
           onOpenChange={setMenu}
           trigger={
@@ -225,14 +227,14 @@ export function AppHeader() {
           )}
         </Dropdown>
         <Dropdown
-          title={p.name}
+          title={name}
           trigger={
             <button
               className="row min-h-11 rounded-full px-1"
               aria-label="Profile menu"
             >
               <span className="grid size-9 place-items-center rounded-full bg-[#f4dfce] text-[13px] font-semibold text-[#784429]">
-                {p.name
+                {name
                   .split(" ")
                   .map((s) => s[0])
                   .join("")
@@ -258,6 +260,7 @@ export function AppHeader() {
               Home
             </Link>
           </Popover.Close>
+          <Logout settings={settings} />
         </Dropdown>
       </div>
     </header>

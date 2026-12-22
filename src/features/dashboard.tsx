@@ -64,14 +64,13 @@ function SectionHeading({ title, href }: { title: string; href: string }) {
   );
 }
 export function Dashboard() {
-  const { preferences, visits, medicines, records, activity, today } =
-    useDemo();
+  const { name, visits, medicines, records, activity, today } = useDemo();
   const upcoming = visits.filter((v) => v.date >= today);
   const active = medicines.filter((m) => m.status === "Active");
   return (
     <div className="stack">
       <PageHeader
-        title={"Welcome back, " + preferences.name.split(" ")[0]}
+        title={"Welcome back, " + name.split(" ")[0]}
         subtitle="Here’s your health overview."
       >
         <div className="row text-muted">

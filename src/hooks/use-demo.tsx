@@ -10,13 +10,12 @@ import { dateKey, sortVisits } from "@/lib/dates";
 import type { Visit, HealthRecord, Activity } from "@/types/care";
 import { LoadingState } from "@/components/ui/shared";
 const defaults = {
-  name: "Alex Morgan",
   visits: true,
   records: true,
   large: false,
   private: false,
 };
-function useWorkspace(today: string) {
+function useWorkspace(today: string, name: string) {
   const [data] = useState(() => createDemo(today));
   const [visits, setVisits] = useState(data.visits);
   const [records, setRecords] = useState(data.records);
@@ -44,6 +43,7 @@ function useWorkspace(today: string) {
     log({ title: "Reminder updated for " + name, href: "/medications" });
   }
   return {
+    name,
     today,
     visits,
     records,
@@ -63,18 +63,34 @@ export function useDemo() {
   return value;
 }
 const subscribe = () => () => {};
-export function DemoProvider({ children }: { children: React.ReactNode }) {
+export function DemoProvider({
+  children,
+  name,
+}: {
+  children: React.ReactNode;
+  name: string;
+}) {
   // Resolve the visitor's local day once after hydration to keep the static shell timezone independent.
   const ready = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
-  return ready ? <Workspace>{children}</Workspace> : <LoadingState />;
+  return ready ? (
+    <Workspace name={name}>{children}</Workspace>
+  ) : (
+    <LoadingState />
+  );
 }
-function Workspace({ children }: { children: React.ReactNode }) {
+function Workspace({
+  children,
+  name,
+}: {
+  children: React.ReactNode;
+  name: string;
+}) {
   const [today] = useState(() => dateKey(new Date()));
-  const state = useWorkspace(today);
+  const state = useWorkspace(today, name);
   return (
     <Context.Provider value={state}>
       <div className={state.preferences.large ? "large-type" : undefined}>

@@ -1,34 +1,35 @@
-"use client";
-import { useState } from "react";
-import { DemoProvider } from "@/hooks/use-demo";
-import { AppSidebar } from "@/components/layout/sidebar";
-import { AppHeader } from "@/components/layout/header";
-export default function WorkspaceLayout({
+import { redirect } from "next/navigation";
+import { WorkspaceShell } from "@/components/layout/workspace";
+import { Logout } from "@/features/auth/logout";
+import { readProfile } from "@/lib/auth/profile";
+import { readSettings } from "@/lib/supabase/config";
+export default async function WorkspaceLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [compact, setCompact] = useState(false);
+  const settings = readSettings();
+  if (!settings) redirect("/login");
+  const profile = await readProfile();
+  if (!profile)
+    return (
+      <main className="panel stack mx-auto mt-20 max-w-md p-6">
+        <h1 className="text-2xl">Profile unavailable</h1>
+        <p>
+          We couldn’t load your profile. Try again later. For a new
+          installation, check that all database migrations have run.
+        </p>
+        <Logout settings={settings} />
+      </main>
+    );
   return (
-    <DemoProvider>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3"
-      >
-        Skip to content
-      </a>
-      <div className="flex min-h-dvh">
-        <AppSidebar compact={compact} toggle={() => setCompact(!compact)} />
-        <div className="min-w-0 flex-1">
-          <AppHeader />
-          <main
-            id="main"
-            className="mx-auto max-w-[1430px] px-4 py-6 sm:p-6 xl:p-9"
-          >
-            {children}
-          </main>
-        </div>
-      </div>
-    </DemoProvider>
+    <WorkspaceShell
+      key={profile.user_id}
+      name={profile.full_name}
+      userId={profile.user_id}
+      settings={settings}
+    >
+      {children}
+    </WorkspaceShell>
   );
 }
