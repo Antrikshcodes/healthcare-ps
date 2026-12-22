@@ -77,7 +77,11 @@ export const command = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("publish"), id }),
   z.strictObject({ action: z.literal("edit"), id, fields: recordFields }),
   z.strictObject({ action: z.literal("access"), id }),
-  z.strictObject({ action: z.literal("remove"), id }),
+  z.strictObject({
+    action: z.literal("remove"),
+    id,
+    expected: z.enum(["pending", "ready", "deleting"]),
+  }),
   z.strictObject({ action: z.literal("unfinished") }),
 ]);
 export type Command = z.infer<typeof command>;
