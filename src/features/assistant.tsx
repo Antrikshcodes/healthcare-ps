@@ -6,7 +6,7 @@ import { Tile, PageHeader, Badge } from "@/components/ui/shared";
 const scripts = [
   [
     "Where can I find my lab reports?",
-    "Open Health Records, then select Lab report. Choose View to read the sample summary.",
+    "Open Health Records, then select Lab Report. Choose View to open a PDF you uploaded.",
   ],
   [
     "How do I schedule a visit?",

@@ -278,9 +278,9 @@ export default function Home() {
           <Tile icon={ShieldCheck} />
           <h2 className="text-4xl">Explore with fictional data</h2>
           <p className="max-w-xl text-base text-muted">
-            Your account profile is saved. Sample care changes reset on refresh.
-            Please leave out personal health details. File storage and live AI
-            are unavailable.
+            Your profile and uploaded PDFs are saved in Supabase. Use fictional
+            documents only. Sample appointments and medication changes reset on
+            refresh.
           </p>
         </section>
       </main>

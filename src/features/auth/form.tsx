@@ -97,9 +97,10 @@ function Terms() {
             profile fields can be cleared in Settings.
           </p>
           <p className="mt-3">
-            Do not enter real health information. Care records and appointments
-            are examples. This demo offers no medical advice, emergency support
-            or clinical services.
+            Supabase stores your uploaded documents and their details until
+            deleted. Use only fictional PDFs. Appointments and medications are
+            examples. This demo offers no medical advice, emergency support or
+            clinical services.
           </p>
         </Dialog>
       </div>
