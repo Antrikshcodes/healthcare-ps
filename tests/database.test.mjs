@@ -7,12 +7,6 @@ const alice = "11111111-1111-4111-8111-111111111111",
   bob = "22222222-2222-4222-8222-222222222222";
 const fixtures = [
   [
-    "health_records",
-    "title, record_type, record_date",
-    "'Example','Note',current_date",
-    "title",
-  ],
-  [
     "appointments",
     "title, appointment_type, appointment_at",
     "'Example','Office',now()",
@@ -29,7 +23,14 @@ test("migrations enforce patient isolation in PostgreSQL", async (t) => {
   const db = await PGlite.create();
   t.after(() => db.close());
   // Reproduce the Supabase role and identity boundary without a network connection.
-  await db.exec(`create role anon; create role authenticated; create schema auth;
+  await db.exec(`create role service_role bypassrls;create role anon; create role authenticated; create schema auth;
+create schema storage;
+create table storage.buckets(id text primary key, name text, public boolean, file_size_limit int, allowed_mime_types text[]);
+create table storage.objects(bucket_id text,name text,primary key(bucket_id,name));
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated;
+grant select,insert,update,delete on storage.objects to anon,authenticated;
+create policy unrelated_permissive on storage.objects for all to public using (true) with check (true);
 create table auth.users(id uuid primary key,email text, raw_user_meta_data jsonb);
 create function auth.uid() returns uuid stable language sql as
 $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
@@ -66,7 +67,11 @@ insert into auth.users values ('${alice}','alice@example.test','{"full_name":"Al
     "anonymous and missing identities cannot read any rows",
     async () => {
       await db.exec("set role anon");
-      for (const table of ["profiles", ...fixtures.map((f) => f[0])])
+      for (const table of [
+        "profiles",
+        "health_records",
+        ...fixtures.map((f) => f[0]),
+      ])
         await denied("select * from " + table);
       await login("");
       assert.deepEqual(await rows("select * from profiles"), []);
@@ -92,6 +97,114 @@ insert into auth.users values ('${alice}','alice@example.test','{"full_name":"Al
         (await rows("select full_name from profiles"))[0].full_name,
         "Bob Example",
       );
+    },
+  );
+  const record = "33333333-3333-4333-8333-333333333333";
+  const path = alice + "/" + record + "/document.pdf";
+  const reserve = `insert into public.health_records(id,user_id,title,record_type,record_date,file_state,storage_path,mime_type,file_size,original_file_name) values ('${record}','${alice}','Sample','Lab Report',current_date,'pending','${path}','application/pdf',900,'test.pdf')`;
+  const put = (name) =>
+    "insert into storage.objects values ('health-records','" + name + "')";
+  const finish = `select public.finish_record_deletion('${alice}','${record}') as removed`;
+  await t.test(
+    "private bucket, server-only reservation and immutable pending object",
+    async () => {
+      await db.exec("reset role");
+      assert.deepEqual(
+        await rows(
+          "select public,file_size_limit,allowed_mime_types from storage.buckets",
+        ),
+        [
+          {
+            public: false,
+            file_size_limit: 20971520,
+            allowed_mime_types: ["application/pdf"],
+          },
+        ],
+      );
+      await login(alice);
+      await denied(reserve);
+      await denied(put(path));
+      await db.exec("reset role;" + reserve);
+      await login(bob);
+      await denied(put(path));
+      await login(alice);
+      await denied(put(alice + "/other.pdf"));
+      await db.query(put(path));
+      assert.equal((await rows("select * from storage.objects")).length, 1);
+      assert.equal(
+        (await db.query("update storage.objects set name='other'"))
+          .affectedRows,
+        0,
+      );
+      await denied("update health_records set file_state='ready'");
+      assert.equal(
+        (await rows("select * from search_health_records('','All','recent')"))
+          .length,
+        0,
+      );
+    },
+  );
+  await t.test(
+    "ready records are searchable and editable only by the owner",
+    async () => {
+      await db.exec("reset role; update health_records set file_state='ready'");
+      await login(alice);
+      assert.equal(
+        (
+          await rows(
+            "select * from search_health_records('samp','Lab Report','recent')",
+          )
+        ).length,
+        1,
+      );
+      assert.equal(
+        (await db.query("update health_records set title='Edited'"))
+          .affectedRows,
+        1,
+      );
+      await denied("update health_records set storage_path='other'");
+      await denied("delete from health_records");
+      await denied(finish);
+      assert.equal(
+        (await db.query("delete from storage.objects")).affectedRows,
+        0,
+      );
+      await login(bob);
+      assert.deepEqual(await rows("select * from health_records"), []);
+      assert.deepEqual(
+        await rows("select * from search_health_records('','All','recent')"),
+        [],
+      );
+      assert.equal(
+        (await db.query("update health_records set title='other'"))
+          .affectedRows,
+        0,
+      );
+      assert.deepEqual(await rows("select * from storage.objects"), []);
+      await db.exec("reset role;set role anon");
+      assert.deepEqual(await rows("select * from storage.objects"), []);
+    },
+  );
+  await t.test(
+    "partial deletion retains metadata until the owner removes the object",
+    async () => {
+      await db.exec(
+        "reset role; update health_records set file_state='deleting'",
+      );
+      assert.equal((await rows(finish))[0].removed, false);
+      await login(bob);
+      assert.equal(
+        (await db.query("delete from storage.objects")).affectedRows,
+        0,
+      );
+      await login(alice);
+      assert.equal(
+        (await db.query("delete from storage.objects")).affectedRows,
+        1,
+      );
+      await denied(put(path));
+      await db.exec("reset role");
+      assert.equal((await rows(finish))[0].removed, true);
     },
   );
   for (const [table, columns, values, field] of fixtures)
@@ -139,7 +252,11 @@ insert into auth.users values ('${alice}','alice@example.test','{"full_name":"Al
   );
   await t.test("account deletion cascades to patient-owned rows", async () => {
     await db.exec(`reset role;delete from auth.users where id='${bob}'`);
-    for (const table of ["profiles", ...fixtures.map((f) => f[0])])
+    for (const table of [
+      "profiles",
+      "health_records",
+      ...fixtures.map((f) => f[0]),
+    ])
       assert.deepEqual(
         await rows(`select * from ${table} where user_id='${bob}'`),
         [],
