@@ -1,7 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Bell, BellOff, Pill, Clock3, Plus } from "lucide-react";
+import { Bell, BellOff, Pill, Clock3, Plus, CheckCircle2, Trash2 } from "lucide-react";
 import { useDemo } from "@/hooks/use-demo";
 import { Badge, Filters, PageHeader, Tile } from "@/components/ui/shared";
 import { Button } from "@/components/ui/button";
@@ -34,13 +34,16 @@ function AddMedicine(){
  </Dialog>;
 }
 export function MedicationCard({medicine:m,compact=false}:{medicine:Medicine;compact?:boolean}){
- const {toggleReminder}=useDemo();const [error,setError]=useState("");
+ const {toggleReminder,completeMedicine,removeMedicine}=useDemo();const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  const complete=m.status==="Completed";
  async function toggle(){setError("");try{await toggleReminder(m.name);}catch(e){setError(e instanceof Error?e.message:"Could not update preference.");}}
+ async function complete(){if(!m.id||busy)return;setBusy(true);setError("");try{await completeMedicine(m.id);}catch(e){setError(e instanceof Error?e.message:"Could not update status.");}finally{setBusy(false);}}
+ async function remove(){if(!m.id||busy)return;if(!window.confirm("Remove this medication schedule from your account?"))return;setBusy(true);setError("");try{await removeMedicine(m.id);}catch(e){setError(e instanceof Error?e.message:"Could not remove schedule.");}finally{setBusy(false);}}
  return <article id={m.name.replaceAll(" ","-")} className={compact?"between py-3":"panel grid gap-5 p-5 target:ring-2 target:ring-brand"}>
   <div className="between"><div className="row"><Tile icon={Pill} tone={complete?"gray":"orange"}/><div><h3>{m.name}</h3><p className="detail">{m.dose}{compact&&" · "+timeLabel(m.schedule)}</p></div></div>{!compact&&<Badge tone={complete?"gray":"green"}>{m.status}</Badge>}</div>
   {!compact&&<p className="row text-muted"><Clock3 size={17}/>{complete?"Previous schedule":"Schedule"} · {timeLabel(m.schedule)}</p>}
   {!complete&&<Button variant={m.reminder?"soft":"outline"} size={compact?"icon":"normal"} onClick={()=>void toggle()} aria-pressed={m.reminder} aria-label={"Reminder for "+m.name} title="Save reminder preference">{m.reminder?<Bell/>:<BellOff/>}{!compact&&(m.reminder?"Reminder preference on":"Reminder preference off")}</Button>}
+  {!compact&&m.id&&<div className="row flex-wrap"><Button variant="outline" disabled={busy||complete} onClick={()=>void complete()}><CheckCircle2/>Mark completed</Button><Button variant="ghost" disabled={busy} onClick={()=>void remove()}><Trash2/>Remove schedule</Button></div>}
   {error&&<p role="alert" className="text-red-700 text-sm">{error}</p>}
  </article>;
 }
