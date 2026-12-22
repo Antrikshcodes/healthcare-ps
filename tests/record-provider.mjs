@@ -5,7 +5,8 @@ export function recordProvider(owner, origin) {
   const secret = "sb_secret_" + randomUUID();
   const rows = new Map(),
     files = new Map(),
-    links = new Map();
+    links = new Map(),
+    careRows = { appointments: [], medications: [] };
   const state = { failRemove: false, signatures: 0 };
   async function storage(req, res, send, url, authorized) {
     const key = url.pathname.replace(
@@ -60,6 +61,39 @@ export function recordProvider(owner, origin) {
   }
   function rest(req, res, send, url, body) {
     const privileged = req.headers.apikey === secret;
+    const table = url.pathname.split("/").at(-1);
+    if (["appointments","medications"].includes(table)) {
+      if (!authorized && !privileged) return send(401);
+      const collection = careRows[table];
+      const filters = url.searchParams;
+      const matches = (row) => [...filters.entries()].every(([key,value]) => {
+        if (key === "select" || key === "order" || key === "limit") return true;
+        if (key === "id" || key === "user_id" || key === "status") return value.startsWith("eq.") ? String(row[key]) === value.slice(3) : true;
+        return true;
+      });
+      if (req.method === "GET") {
+        let found=collection.filter(matches);
+        const order=filters.get("order");
+        if(order){const [field,direction]=order.split(".");found.sort((a,b)=>String(a[field]).localeCompare(String(b[field]))*(direction==="desc"?-1:1));}
+        return send(200,found);
+      }
+      if (req.method === "POST") {
+        const inserted=(Array.isArray(body)?body:[body]).map((entry)=>({id:randomUUID(),user_id:owner,status:entry.status||"scheduled",...entry,created_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
+        collection.push(...inserted);
+        res.setHeader("Preference","return=representation");
+        return send(201,inserted);
+      }
+      if (req.method === "PATCH") {
+        const found=collection.filter(matches);
+        for(const row of found) Object.assign(row,body,{updated_at:new Date().toISOString()});
+        return send(200,found);
+      }
+      if (req.method === "DELETE") {
+        const found=collection.filter(matches);
+        for(const row of found) collection.splice(collection.indexOf(row),1);
+        return send(200,found);
+      }
+    }
     const filters = url.searchParams;
     const route = url.pathname.split("/").at(-1);
     if (route === "search_health_records") {
