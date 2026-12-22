@@ -17,6 +17,16 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
   const [activity,setActivity]=useState(initialActivity);
   const [preferences,setPreferences]=useState(defaults);
   const [loaded,setLoaded]=useState(false);
+  useEffect(()=>{
+    try {
+      const saved=window.localStorage.getItem("medibridge-preferences:"+userId);
+      if(saved){const parsed=JSON.parse(saved);if(parsed&&typeof parsed==="object")setPreferences({...defaults,...parsed});}
+    } catch { /* Storage can be unavailable; defaults remain usable. */ }
+  },[userId]);
+  useEffect(()=>{
+    try { window.localStorage.setItem("medibridge-preferences:"+userId,JSON.stringify(preferences)); }
+    catch { /* Nonessential display preferences remain in session state. */ }
+  },[preferences,userId]);
   const client=browserClient(settings);
 
   useEffect(()=>{
