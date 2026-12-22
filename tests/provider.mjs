@@ -107,7 +107,7 @@ export async function startProvider(origin) {
       !route.endsWith("/profiles") &&
       (authorized || req.headers.apikey === records.secret)
     )
-      return records.rest(req, res, send, url, payload);
+      return records.rest(req, res, send, url, payload, authorized);
     if (!state.active || req.headers.authorization !== "Bearer " + token)
       return send(401, {
         message: "Session expired",
