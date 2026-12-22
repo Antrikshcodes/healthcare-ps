@@ -66,10 +66,10 @@ export function AppSidebar({
           <div className="rounded-2xl bg-cloud p-4">
             <div className="row font-semibold text-brand">
               <FlaskConical size={17} />
-              Sample care data
+              Workspace guide
             </div>
             <p className="mt-2 text-[13px] text-muted">
-              Profile edits are saved. Sample care activity resets on refresh.
+              Profiles and PDFs are saved. Visits and medicines are examples.
             </p>
             <Link className="text-link mt-1 text-xs" href="/">
               <ArrowLeft size={15} /> Back to home

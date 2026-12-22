@@ -1,4 +1,6 @@
 "use client";
+import { RecordsProvider } from "@/features/records/context";
+
 import { useEffect, useState } from "react";
 import { DemoProvider } from "@/hooks/use-demo";
 import { AppSidebar } from "@/components/layout/sidebar";
@@ -36,25 +38,27 @@ export function WorkspaceShell({
     };
   }, [settings, userId]);
   return (
-    <DemoProvider name={name}>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3"
-      >
-        Skip to content
-      </a>
-      <div className="flex min-h-dvh">
-        <AppSidebar compact={compact} toggle={() => setCompact(!compact)} />
-        <div className="min-w-0 flex-1">
-          <AppHeader settings={settings} />
-          <main
-            id="main"
-            className="mx-auto max-w-[1430px] px-4 py-6 sm:p-6 xl:p-9"
-          >
-            {children}
-          </main>
+    <RecordsProvider settings={settings}>
+      <DemoProvider name={name}>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3"
+        >
+          Skip to content
+        </a>
+        <div className="flex min-h-dvh">
+          <AppSidebar compact={compact} toggle={() => setCompact(!compact)} />
+          <div className="min-w-0 flex-1">
+            <AppHeader settings={settings} />
+            <main
+              id="main"
+              className="mx-auto max-w-[1430px] px-4 py-6 sm:p-6 xl:p-9"
+            >
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
-    </DemoProvider>
+      </DemoProvider>
+    </RecordsProvider>
   );
 }

@@ -1,3 +1,9 @@
+import {
+  useRecords,
+  defaults,
+  useRecordPage,
+} from "@/features/records/context";
+import { Viewer } from "@/features/records/viewer";
 import type { PublicSettings } from "@/lib/supabase/config";
 import { Logout } from "@/features/auth/logout";
 import { useState } from "react";
@@ -49,19 +55,20 @@ function Dropdown({
   );
 }
 function SearchBox() {
-  const { records, visits, medicines } = useDemo();
+  const { visits, medicines } = useDemo();
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState("");
+  const { version } = useRecords();
+  const matches = useRecordPage(
+    { ...defaults, term: query.trim() },
+    version,
+    open && !!query.trim(),
+  );
   const entries = [
     ...navigation.map((n) => ({
       title: n.title,
       href: n.href,
       detail: "Page",
-    })),
-    ...records.map((r) => ({
-      title: r.title,
-      detail: r.provider + " · " + r.category,
-      href: "/records?show=" + r.id + "#" + r.id,
     })),
     ...visits.map((v) => ({
       title: v.doctor,
@@ -89,7 +96,7 @@ function SearchBox() {
         setQuery("");
       }}
       title="Search workspace"
-      description="Look up demo records, providers, medications and pages."
+      description="Find your records, sample visits, medications and pages."
       trigger={
         <Button
           variant="ghost"
@@ -102,10 +109,11 @@ function SearchBox() {
       }
     >
       <input
-        aria-label="Search demo data"
+        aria-label="Search workspace data"
         type="search"
         className="field"
-        placeholder="Search demo data"
+        maxLength={120}
+        placeholder="Search workspace"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -124,7 +132,25 @@ function SearchBox() {
             <p className="detail">{e.detail}</p>
           </Link>
         ))}
-        {!results.length && (
+        {query.trim() &&
+          matches?.data?.items.map((record) => (
+            <Viewer
+              key={record.id}
+              record={record}
+              trigger={
+                <button className="min-w-0 rounded-xl p-3 text-left wrap-anywhere hover:bg-cloud">
+                  <b>{record.title}</b>
+                  <p className="detail">
+                    {record.record_type} · {dateLabel(record.record_date)}
+                  </p>
+                </button>
+              }
+            />
+          ))}
+        {query.trim() && matches?.error && (
+          <p className="p-2 text-muted">Record search unavailable.</p>
+        )}
+        {!results.length && matches?.data?.total === 0 && (
           <p className="p-3 text-muted" role="status">
             No matches found.
           </p>
@@ -136,7 +162,8 @@ function SearchBox() {
 export function AppHeader({ settings }: { settings: PublicSettings }) {
   const path = usePathname(),
     [menu, setMenu] = useState(false);
-  const { name, preferences: p, visits, records, medicines, today } = useDemo();
+  const { name, preferences: p, visits, medicines, today } = useDemo();
+  const recent = useRecords().recent?.data?.items[0];
   const next = visits.find((v) => v.date >= today);
   const alerts = [
     ...(p.visits && next
@@ -148,8 +175,8 @@ export function AppHeader({ settings }: { settings: PublicSettings }) {
           },
         ]
       : []),
-    ...(p.records
-      ? [{ title: "Recent record", detail: records[0].title, href: "/records" }]
+    ...(p.records && recent
+      ? [{ title: "Recent record", detail: recent.title, href: "/records" }]
       : []),
     ...medicines
       .filter((m) => m.reminder)
@@ -166,7 +193,7 @@ export function AppHeader({ settings }: { settings: PublicSettings }) {
         <Dialog
           drawer
           title="MediBridge AI"
-          description="Your profile is saved. Care data is fictional."
+          description="Your profile and PDFs are saved. Visits and medicines are samples."
           open={menu}
           onOpenChange={setMenu}
           trigger={
@@ -193,13 +220,13 @@ export function AppHeader({ settings }: { settings: PublicSettings }) {
           <b className="text-ink">{title}</b>
         </div>
         <Badge tone="blue">
-          Demo<span className="hidden xl:inline">data</span>
+          Private<span className="hidden xl:inline">workspace</span>
         </Badge>
       </div>
       <div className="flex items-center gap-0.5 sm:gap-3">
         <SearchBox />
         <Dropdown
-          title="Demo notifications"
+          title="Notifications"
           trigger={
             <Button
               className="relative"
@@ -218,7 +245,9 @@ export function AppHeader({ settings }: { settings: PublicSettings }) {
             <Popover.Close asChild key={a.detail}>
               <Link className="rounded-lg p-2.5 hover:bg-cloud" href={a.href}>
                 <b>{a.title}</b>
-                {!p.private && <p className="detail">{a.detail}</p>}
+                {!p.private && (
+                  <p className="detail wrap-anywhere">{a.detail}</p>
+                )}
               </Link>
             </Popover.Close>
           ))}

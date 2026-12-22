@@ -15,7 +15,9 @@ import { dateLabel } from "@/lib/dates";
 import { PageHeader, Tile, type Tone } from "@/components/ui/shared";
 import { Button } from "@/components/ui/button";
 import { BookVisit, AppointmentCard } from "./appointments";
-import { AddRecord, HealthRecordCard } from "./records";
+import { RecordForm } from "./records/form";
+import { HealthRecordCard } from "./records/manage";
+import { useRecords } from "./records/context";
 import { MedicationCard } from "./medications";
 
 function StatCard({
@@ -26,7 +28,7 @@ function StatCard({
   href,
 }: {
   name: string;
-  count: number;
+  count: number | string;
   icon: LucideIcon;
   tone: Tone;
   href: string;
@@ -64,7 +66,8 @@ function SectionHeading({ title, href }: { title: string; href: string }) {
   );
 }
 export function Dashboard() {
-  const { name, visits, medicines, records, activity, today } = useDemo();
+  const { name, visits, medicines, activity, today } = useDemo();
+  const { recent, refresh } = useRecords();
   const upcoming = visits.filter((v) => v.date >= today);
   const active = medicines.filter((m) => m.status === "Active");
   return (
@@ -95,7 +98,7 @@ export function Dashboard() {
         />
         <StatCard
           name="Health Records"
-          count={records.length}
+          count={recent?.data?.total ?? "—"}
           tone="green"
           icon={FolderHeart}
           href="/records"
@@ -113,7 +116,7 @@ export function Dashboard() {
         className="grid gap-2 sm:grid-cols-2 xl:flex xl:flex-wrap xl:gap-3"
       >
         <BookVisit quick />
-        <AddRecord quick />
+        <RecordForm quick />
         <Button variant="outline" asChild>
           <Link href="/medications">
             <Pill />
@@ -136,8 +139,27 @@ export function Dashboard() {
           <section className="panel px-5 pt-3">
             <SectionHeading title="Recent records" href="/records" />
             <div className="divide-y divide-line">
-              {records.slice(0, 3).map((r) => (
-                <HealthRecordCard record={r} key={r.id} />
+              {!recent && (
+                <p className="py-5 text-muted" role="status">
+                  Loading records…
+                </p>
+              )}
+              {recent?.error && (
+                <div className="py-4">
+                  <p role="alert">{recent.error}</p>
+                  <button className="text-link" onClick={() => refresh()}>
+                    Retry
+                  </button>
+                </div>
+              )}
+              {recent?.data?.total === 0 && (
+                <p className="py-5 text-muted">
+                  No health records yet. Use Add Health Record to upload your
+                  first PDF.
+                </p>
+              )}
+              {recent?.data?.items.slice(0, 3).map((r) => (
+                <HealthRecordCard compact record={r} key={r.id} />
               ))}
             </div>
           </section>
