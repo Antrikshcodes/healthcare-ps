@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "Inter Variable", Arial, sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --color-ink: #102e2d;
+  --color-muted: #556969;
+  --color-line: #dfe8e6;
+  --color-brand: #006d62;
+  --color-mint: #e1f5ef;
+  --color-cloud: #f5f8f8;
+}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 1rem;
+  }
+  body {
+    background: var(--color-cloud);
+    color: var(--color-ink);
+    font-size: 14px;
+    letter-spacing: -0.015em;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid #128278;
+    outline-offset: 3px;
+  }
+  button:not(:disabled),
+  select,
+  [role="menuitem"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  a,
+  button {
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      box-shadow 0.15s;
+  }
+  svg {
+    flex-shrink: 0;
+    stroke-width: 1.8;
+  }
+  h1,
+  h2,
+  h3,
+  strong,
+  b {
+    font-weight: 600;
+  }
+  h1,
+  h2 {
+    letter-spacing: -0.04em;
+    line-height: 1.16;
+  }
+  h2 {
+    font-size: 1.1rem;
+  }
+  h3 {
+    font-size: 0.95rem;
+    letter-spacing: -0.025em;
+  }
+  p {
+    line-height: 1.6;
+  }
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-line bg-white shadow-[0_2px_4px_rgba(12,55,51,.025)];
+  }
+  .field {
+    @apply min-h-11 w-full rounded-xl border border-[#cbd9d6] bg-white px-3.5 py-2 text-base sm:text-sm placeholder:text-muted;
+  }
+  .label {
+    @apply grid gap-2 text-sm font-medium;
+  }
+  .detail {
+    @apply text-sm font-normal text-muted;
+  }
+  .stack {
+    @apply grid min-w-0 content-start gap-5;
+  }
+  .row {
+    @apply flex items-center gap-3;
+  }
+  .between {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+  .text-link {
+    @apply inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-brand hover:underline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
