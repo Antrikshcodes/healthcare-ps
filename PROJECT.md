@@ -1,6 +1,6 @@
 # MediBridge AI · Phase 3
 
-MediBridge brings records, appointments and schedules into one patient workspace. This phase demonstrates how a person could plan a visit, find a document and track follow-up activities. Supabase stores account profiles and private PDF records. Appointments, medication schedules and assistant replies remain demonstrations. Use fictional data only. The app makes no clinical decisions.
+MediBridge brings records, appointments and medication schedules into one patient workspace. Supabase stores account profiles, private PDF records, appointments and medication schedules. The AI assistant provides general health information when its server API key is configured. This remains a development prototype; use fictional data only. It does not contact providers, deliver device notifications or make clinical decisions.
 
 ## What works
 
