@@ -1,22 +1,29 @@
 # MediBridge AI
 
-A frontend demo for organizing health records, appointments and medication schedules. The assistant uses scripted examples. All profiles, providers and records are fictional.
+MediBridge pairs a Supabase account and editable profile with a fictional care workspace. This is a development prototype. Do not enter real patient information.
 
 <img src="public/hero.webp" width="340" alt="MediBridge AI landing page artwork" />
 
-## Run locally
+## Start locally
 
-Use Node.js 24 and npm. No API keys are required.
+Use Node.js 24 and npm.
 
 ```sh
 git clone https://github.com/Antrikshcodes/healthcare-ps.git
 cd healthcare-ps
 npm ci
-npm run dev
+cp .env.example .env.local
 ```
 
-Open [localhost:3000](http://localhost:3000) and select **Get Started**. Try adding a sample document from the dashboard, then find it under **Health Records**. Refresh to reset the workspace.
+Follow the [database and authentication setup](PROJECT.md#supabase-setup) before creating accounts. Supply the project URL and a publishable key, then run `npm run dev` and visit [localhost:3000](http://localhost:3000). Missing configuration leaves the landing page available and account access disabled.
 
-Use fictional details only. This prototype does not store files, contact providers, send reminders or offer medical advice.
+## Try the workspace
 
-See [PROJECT.md](PROJECT.md) for the route map, design system, testing instructions and integration boundaries.
+1. Select **Get Started** and register with an email you control. Confirm in the same browser when prompted.
+2. Change the profile name in **Settings** and reload to verify it persists.
+3. Add a sample document, open a report, schedule a fictional appointment and toggle a reminder. These changes reset on refresh.
+4. Use the profile menu to sign out.
+
+The assistant plays scripted examples. File storage, clinic integrations and notification delivery are outside this phase.
+
+See [PROJECT.md](PROJECT.md) for the architecture, route map, migration order and verification guide.
