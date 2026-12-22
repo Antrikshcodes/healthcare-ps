@@ -59,7 +59,7 @@ export function recordProvider(owner, origin) {
     files.set(key, Buffer.concat(chunks));
     return send(200, { Key: "health-records/" + key });
   }
-  function rest(req, res, send, url, body) {
+  function rest(req, res, send, url, body, authorized) {
     const privileged = req.headers.apikey === secret;
     const table = url.pathname.split("/").at(-1);
     if (["appointments","medications"].includes(table)) {
