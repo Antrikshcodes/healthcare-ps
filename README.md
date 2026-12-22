@@ -21,7 +21,7 @@ Follow the [database, Storage and authentication setup](PROJECT.md#supabase-setu
 
 1. Select **Get Started** and register with an email you control. Confirm in the same browser when prompted.
 2. Change the profile name in **Settings** and reload to verify it persists.
-3. Upload a fictional PDF in **Health Records**. Reload, preview the PDF, edit its details and delete it. Documents persist until deleted. Sample appointments and reminder switches reset on refresh.
+3. Upload a fictional PDF in **Health Records**. Reload, preview the PDF, edit its details and delete it. Appointments and medication schedules persist to your authenticated account. You can remove appointments, add medication schedules, mark schedules completed, remove them, and save reminder preferences. No clinic is contacted and no device alerts are delivered.
 4. Open **AI Health Assistant** and ask a general health question. This feature requires a server-side `OPENAI_API_KEY`; set it in your deployment environment (or `.env.local`) and restart the server. Optionally set `OPENAI_CHAT_MODEL`. The key is never sent to the browser. The assistant provides general educational information, not diagnosis or treatment.
 5. Use the profile menu to sign out.
 
