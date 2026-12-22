@@ -1,7 +1,8 @@
 import { z } from "zod";
 const publicSettings = z.object({
   url: z.url().refine((value) => {
-    const u = new URL(value);
+    const u = URL.parse(value);
+    if (!u) return false;
     return (
       !u.username &&
       !u.password &&

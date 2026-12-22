@@ -32,6 +32,11 @@ test("public settings fail closed on missing, privileged or insecure values", ()
   };
   assert.ok(readSettings(env));
   assert.equal(readSettings({}), null);
+  for (const value of ["", "invalid", "https://"])
+    assert.equal(
+      readSettings({ ...env, NEXT_PUBLIC_SUPABASE_URL: value }),
+      null,
+    );
   assert.equal(
     readSettings({
       ...env,
