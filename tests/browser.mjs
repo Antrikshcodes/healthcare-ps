@@ -47,6 +47,9 @@ try {
     reducedMotion: "reduce",
   });
   page.setDefaultTimeout(8000);
+  await page.route("**/api/assistant", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ reply: "Mocked safe health information response." }) });
+  });
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
@@ -179,7 +182,7 @@ try {
   await button("Book Appointment").click();
   await page.locator("input[type=date]").fill("2099-12-15");
   await page.locator("input[type=time]").fill("11:35");
-  await button("Add demo appointment").click();
+  await button("Save appointment").click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await byRole("link", "Appointments").click();
   await page.getByText(/Dec 15, 2099/).waitFor();
@@ -237,13 +240,28 @@ try {
   await page.getByRole("dialog", { name: "Notifications" }).waitFor();
   await page.keyboard.press("Escape");
   await button("Open navigation").click();
+  await byRole("link", "Medications").click();
+  await button("Add medication").click();
+  await field("Medication name").fill("Fictional Test Medicine");
+  await field("Dosage").fill("As prescribed");
+  await field("Frequency").fill("Once daily");
+  const now = new Date();
+  const todayInput = [now.getFullYear(), String(now.getMonth()+1).padStart(2,"0"), String(now.getDate()).padStart(2,"0")].join("-");
+  await field("Start date").fill(todayInput);
+  await field("Schedule time").fill("08:15");
+  await button("Save schedule").click();
+  await page.getByRole("heading", { name: "Fictional Test Medicine" }).waitFor();
+  await page.reload();
+  await page.getByRole("heading", { name: "Fictional Test Medicine" }).waitFor();
+  await button("Reminder for Fictional Test Medicine").click();
+  assert.equal(await button("Reminder for Fictional Test Medicine").getAttribute("aria-pressed"), "true");
+  await page.reload();
+  assert.equal(await button("Reminder for Fictional Test Medicine").getAttribute("aria-pressed"), "true");
+  await button("Open navigation").click();
   await byRole("link", "AI Health Assistant").click();
-  await button("Where are my reminders?").click();
-  await page.getByText(/Open Medications and use/).waitFor();
-  await button("New chat").click();
-  await page.getByLabel("Demo message").fill("Demo");
+  await field("Message the health assistant").fill("What should I ask my doctor?");
   await button("Send message").click();
-  await page.getByText(/This preview only plays/).waitFor();
+  await page.getByText("Mocked safe health information response.").waitFor();
   await page.goto("/dashboard");
   await page.getByText("Welcome back, Taylor").waitFor();
   await button("Profile menu").click();
