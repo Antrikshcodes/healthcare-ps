@@ -7,7 +7,7 @@ MediBridge brings records, appointments and medication schedules into one patien
 | Route                                 | Experience                                                                                                                            |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                                   | Responsive introduction, feature links, product preview and demo privacy notice                                                       |
-| `/dashboard`                          | Saved PDF count, recent uploads, upload shortcut, sample visits, medications and activity                                             |
+| `/dashboard`                          | Saved PDF count, recent uploads, upload shortcut, persisted appointments and medication schedules, and activity                                             |
 | `/records`                            | Private PDF upload, search, filters, sorting, pagination, preview, download, metadata editing and deletion                            |
 | `/appointments`                       | Account-persisted appointment creation and removal, provider selection, local dates and times, duplicate-slot and future-time validation |
 | `/medications`                        | Account-persisted schedule creation, reminder preferences, completion and removal actions; no notification delivery                    |
