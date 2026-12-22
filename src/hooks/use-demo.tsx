@@ -58,6 +58,13 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
     log({title:"Visit scheduled with "+visit.doctor,href:"/appointments"});
   }
 
+  async function removeAppointment(id:string){
+    const {data,error}=await client.from("appointments").delete().eq("id",id).select("id").maybeSingle();
+    if(error||!data)throw new Error("Appointment could not be removed. Please retry.");
+    setVisits(items=>items.filter(v=>v.id!==id));
+    log({title:"Appointment removed from your workspace",href:"/appointments"});
+  }
+
   async function addMedicine(input:{name:string;dosage:string;frequency:string;startDate:string;time:string}){
     const {data:row,error}=await client.from("medications").insert({
       name:input.name,dosage:input.dosage,frequency:input.frequency,
@@ -66,6 +73,20 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
     if(error||!row)throw new Error("Medication schedule could not be saved. Please retry.");
     setMedicines(items=>[medicationFromRow(row as MedicationRow),...items]);
     log({title:"Medication schedule added: "+row.name,href:"/medications"});
+  }
+
+  async function completeMedicine(id:string){
+    const {data,error}=await client.from("medications").update({status:"completed"}).eq("id",id).select("id").maybeSingle();
+    if(error||!data)throw new Error("Medication status could not be updated. Please retry.");
+    setMedicines(items=>items.map(m=>m.id===id?{...m,status:"Completed",reminder:false}:m));
+    log({title:"Medication schedule marked completed",href:"/medications"});
+  }
+
+  async function removeMedicine(id:string){
+    const {data,error}=await client.from("medications").delete().eq("id",id).select("id").maybeSingle();
+    if(error||!data)throw new Error("Medication schedule could not be removed. Please retry.");
+    setMedicines(items=>items.filter(m=>m.id!==id));
+    log({title:"Medication schedule removed",href:"/medications"});
   }
 
   async function toggleReminder(name:string){
@@ -79,7 +100,7 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
     setMedicines(items=>items.map(m=>m.id===medicine.id?{...m,reminder:next}:m));
     log({title:"Reminder preference updated for "+name,href:"/medications"});
   }
-  return {name,today,visits,medicines,activity,preferences,setPreferences,book,toggleReminder,addMedicine,loaded};
+  return {name,today,visits,medicines,activity,preferences,setPreferences,book,removeAppointment,toggleReminder,addMedicine,completeMedicine,removeMedicine,loaded};
 }
 
 const Context=createContext<ReturnType<typeof useWorkspace>|null>(null);
