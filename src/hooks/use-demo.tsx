@@ -76,7 +76,7 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
   }
 
   async function completeMedicine(id:string){
-    const {data,error}=await client.from("medications").update({status:"completed"}).eq("id",id).select("id").maybeSingle();
+    const {data,error}=await client.from("medications").update({status:"completed",schedule_details:{time:medicines.find(m=>m.id===id)?.schedule||"08:00",reminder:false}}).eq("id",id).select("id").maybeSingle();
     if(error||!data)throw new Error("Medication status could not be updated. Please retry.");
     setMedicines(items=>items.map(m=>m.id===id?{...m,status:"Completed",reminder:false}:m));
     log({title:"Medication schedule marked completed",href:"/medications"});
