@@ -1,4 +1,5 @@
 "use client";
+import { fetchPrivatePdf } from "@/lib/records/download";
 import type { Command, RecordFile, Reservation } from "@/lib/records/contracts";
 import { browserClient } from "@/lib/supabase/browser";
 import type { PublicSettings } from "@/lib/supabase/config";
@@ -79,28 +80,12 @@ export async function putFile(
   });
 }
 export async function readPdf(record: RecordFile, signal?: AbortSignal) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const { url } = await request<{ url: string }>(
-      { action: "access", id: record.id },
-      signal,
-    );
-    const response = await fetch(url, {
-      signal,
-      credentials: "omit",
-      cache: "no-store",
-      referrerPolicy: "no-referrer",
-      redirect: "error",
-    });
-    if ([400, 401, 403, 410].includes(response.status) && !attempt) continue;
-    if (!response.ok) break;
-    const blob = await response.blob();
-    if (
-      blob.size !== record.file_size ||
-      blob.type.split(";")[0] !== "application/pdf"
-    )
-      break;
-    return blob;
-  }
+  const blob = await fetchPrivatePdf(
+    () => request<{ url: string }>({ action: "access", id: record.id }, signal),
+    record.file_size,
+    signal,
+  );
+  if (blob) return blob;
   throw new Feedback(
     "Couldn’t load the PDF. Refresh the library and try again.",
   );

@@ -1,3 +1,4 @@
+import { fetchPrivatePdf } from "../src/lib/records/download.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument, PDFName } from "pdf-lib";
@@ -267,4 +268,47 @@ test("missing Storage confirmation is not a successful delete", async () => {
     run({ action: "remove", id, expected: "deleting" }),
     /incomplete/,
   );
+});
+
+test("expired access is reauthorized once and mismatched downloads are rejected", async () => {
+  let count = 0;
+  const authorize = async () => ({ url: "https://example.test/" + ++count });
+  const response = () => new Response(blob("example"));
+  const result = await fetchPrivatePdf(
+    authorize,
+    7,
+    undefined,
+    async (url, options) => {
+      assert.equal(options.cache, "no-store");
+      assert.equal(options.credentials, "omit");
+      assert.equal(options.referrerPolicy, "no-referrer");
+      assert.equal(options.redirect, "error");
+      return url.endsWith("/1")
+        ? new Response(null, { status: 403 })
+        : response();
+    },
+  );
+  assert.equal(await result.text(), "example");
+  assert.equal(count, 2);
+  assert.equal(
+    await fetchPrivatePdf(
+      authorize,
+      7,
+      undefined,
+      async () => new Response(null, { status: 400 }),
+    ),
+    null,
+  );
+  assert.equal(count, 4);
+  assert.equal(await fetchPrivatePdf(authorize, 1, undefined, response), null);
+  assert.equal(
+    await fetchPrivatePdf(
+      authorize,
+      7,
+      undefined,
+      async () => new Response("example"),
+    ),
+    null,
+  );
+  assert.equal(count, 6);
 });
