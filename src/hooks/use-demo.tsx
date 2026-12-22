@@ -10,9 +10,9 @@ import type { PublicSettings } from "@/lib/supabase/config";
 
 const defaults = { visits: true, records: true, large: false, private: false };
 type Preferences=typeof defaults;
-function preferenceSnapshot(){
+function preferenceSnapshot(userId:string){
  try {
-  const value=JSON.parse(window.localStorage.getItem("medibridge-preferences")||"{}");
+  const value=JSON.parse(window.localStorage.getItem("medibridge-preferences:"+userId)||"{}");
   return JSON.stringify({visits:typeof value.visits==="boolean"?value.visits:defaults.visits,records:typeof value.records==="boolean"?value.records:defaults.records,large:typeof value.large==="boolean"?value.large:defaults.large,private:typeof value.private==="boolean"?value.private:defaults.private});
  } catch { return JSON.stringify(defaults); }
 }
@@ -27,11 +27,11 @@ function useWorkspace(today:string,name:string,userId:string,settings:PublicSett
   const [visits,setVisits]=useState(data.visits);
   const [medicines,setMedicines]=useState(initialMedicines);
   const [activity,setActivity]=useState(initialActivity);
-  const preferenceJson=useSyncExternalStore(subscribePreferences,preferenceSnapshot,()=>JSON.stringify(defaults));
+  const preferenceJson=useSyncExternalStore(subscribePreferences,()=>preferenceSnapshot(userId),()=>JSON.stringify(defaults));
   const preferences=JSON.parse(preferenceJson) as Preferences;
   function setPreferences(next:SetStateAction<Preferences>){
     const value=typeof next==="function"?(next as (previous:Preferences)=>Preferences)(preferences):next;
-    try { window.localStorage.setItem("medibridge-preferences",JSON.stringify(value));window.dispatchEvent(new Event("medibridge-preferences-change")); }
+    try { window.localStorage.setItem("medibridge-preferences:"+userId,JSON.stringify(value));window.dispatchEvent(new Event("medibridge-preferences-change")); }
     catch { /* Nonessential display preferences remain at their previous snapshot. */ }
   }
   const [loaded,setLoaded]=useState(false);
