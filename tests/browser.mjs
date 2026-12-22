@@ -2,8 +2,10 @@ import { chromium } from "playwright";
 import { strict as assert } from "node:assert";
 import { spawn } from "node:child_process";
 import { setTimeout as wait } from "node:timers/promises";
+import { startProvider } from "./provider.mjs";
 const port = 3197;
 const origin = "http://127.0.0.1:" + port;
+const provider = await startProvider(origin);
 const server = spawn(
   process.execPath,
   [
@@ -14,7 +16,7 @@ const server = spawn(
     "-p",
     String(port),
   ],
-  { stdio: "inherit" },
+  { stdio: "inherit", env: { ...process.env, ...provider.env } },
 );
 const routes = [
   "/",
@@ -50,6 +52,36 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   const byRole = (role, name) => page.getByRole(role, { name, exact: true });
   const button = (name) => byRole("button", name);
+  const field = (name) => page.getByLabel(name, { exact: true });
+  for (const route of routes.slice(1)) {
+    await page.goto(route);
+    assert.equal(new URL(page.url()).pathname, "/login");
+    assert.equal(new URL(page.url()).searchParams.get("next"), route);
+  }
+  await page.goto("/auth/callback?next=https://example.test");
+  assert.equal(new URL(page.url()).pathname, "/login");
+  await page.goto("/reset-password");
+  assert.equal(new URL(page.url()).pathname, "/forgot-password");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/signup");
+  await field("Full name").fill("Sample Member");
+  await field("Email").fill(provider.email);
+  await field("Password").fill(provider.password);
+  await button("Show password").click();
+  await field("Confirm password").fill(provider.password);
+  await page.getByRole("checkbox").check();
+  await button("Create account").click();
+  await page.getByText(/Check your email for a confirmation/).waitFor();
+  assert.ok(provider.state.signup);
+  await page.goto("/login?next=https://example.test");
+  await field("Email").fill(provider.email);
+  await field("Password").fill(provider.password);
+  await button("Sign in").click();
+  await page.waitForURL(origin + "/dashboard");
+  await page.getByText("Welcome back, Sample").waitFor();
+  await page.goto("/signup");
+  assert.equal(new URL(page.url()).pathname, "/dashboard");
+  console.log("Protected routes, signup and login passed");
   for (const width of [360, 390, 430, 768, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of routes) {
@@ -99,6 +131,11 @@ try {
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await button("Profile menu").click();
   await byRole("link", "Profile & settings").click();
+  await field("Full name").fill("Taylor Example");
+  await button("Save profile").click();
+  await page.getByText("Profile saved.").waitFor();
+  await page.reload();
+  assert.equal(await field("Full name").inputValue(), "Taylor Example");
   await byRole("switch", "Larger workspace text").click();
   await button("Notifications").click();
   await page.getByText("Demo notifications").waitFor();
@@ -111,9 +148,31 @@ try {
   await page.getByLabel("Demo message").fill("Demo");
   await button("Send message").click();
   await page.getByText(/This preview only plays/).waitFor();
+  await page.goto("/dashboard");
+  await page.getByText("Welcome back, Taylor").waitFor();
+  await button("Profile menu").click();
+  await button("Sign out").click();
+  await page.waitForURL(origin + "/login");
+  assert.equal(provider.state.active, false);
+  await page.goto("/forgot-password");
+  await field("Email").fill(provider.email);
+  await button("Send reset link").click();
+  await page.getByText(/look for a reset link/).waitFor();
+  assert.ok(provider.state.recovery);
+  await page.goto("/auth/callback?flow=recovery&code=demo-code");
+  await page.waitForURL(origin + "/reset-password");
+  await field("New password").fill(provider.password + "-new");
+  await field("Confirm password").fill(provider.password + "-new");
+  await button("Update password").click();
+  await page.getByText(/Your password has been updated/).waitFor();
+  assert.ok(provider.state.updated);
+  provider.state.active = false;
+  await page.goto("/settings");
+  assert.equal(new URL(page.url()).pathname, "/login");
   assert.deepEqual(errors, []);
   console.log("Workspace interactions passed. No browser errors.");
 } finally {
   server.kill();
+  provider.close();
   await browser?.close();
 }
