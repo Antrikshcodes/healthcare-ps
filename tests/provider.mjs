@@ -26,6 +26,7 @@ export async function startProvider(origin) {
   const key = "sb_publishable_" + randomUUID();
   const state = {
     active: false,
+    refreshed: false,
     signup: false,
     recovery: false,
     updated: false,
@@ -71,6 +72,11 @@ export async function startProvider(origin) {
       return send(200);
     }
     if (route === "/auth/v1/token") {
+      if (state.active && payload.refresh_token === session.refresh_token) {
+        state.refreshed = true;
+        session.refresh_token = randomUUID();
+        return send(200, session);
+      }
       const login =
         payload.email === user.email && payload.password === password;
       const reset =
@@ -80,6 +86,13 @@ export async function startProvider(origin) {
       if (!login && !reset)
         return send(400, { message: "Test provider rejection" });
       state.active = true;
+      // A short initial lifetime forces renewal before the protected page renders.
+      if (login)
+        return send(200, {
+          ...session,
+          expires_in: 1,
+          expires_at: Math.floor(Date.now() / 1000) + 1,
+        });
       return send(200, session);
     }
     if (!state.active || req.headers.authorization !== "Bearer " + token)

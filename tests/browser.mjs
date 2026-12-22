@@ -63,7 +63,15 @@ try {
   await page.goto("/reset-password");
   assert.equal(new URL(page.url()).pathname, "/forgot-password");
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/signup");
+  for (const path of ["/login", "/forgot-password", "/signup"]) {
+    await page.goto(path);
+    await page.locator("main h1").waitFor();
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
   await field("Full name").fill("Sample Member");
   await field("Email").fill(provider.email);
   await field("Password").fill(provider.password);
@@ -78,6 +86,10 @@ try {
   await field("Password").fill(provider.password);
   await button("Sign in").click();
   await page.waitForURL(origin + "/dashboard");
+  await page.getByText("Welcome back, Sample").waitFor();
+  assert.equal(provider.state.refreshed, true);
+  const reload = await page.reload();
+  assert.match(reload.headers()["cache-control"], /no-store/);
   await page.getByText("Welcome back, Sample").waitFor();
   await page.goto("/signup");
   assert.equal(new URL(page.url()).pathname, "/dashboard");
