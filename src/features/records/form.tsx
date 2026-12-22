@@ -71,7 +71,9 @@ function FilePicker({
           <>
             <CloudUpload size={26} />
             <b>Drop a PDF here or choose a file</b>
-            <span className="text-xs text-muted">One PDF up to 20 MB</span>
+            <span className="text-xs text-muted">
+              One PDF up to 20 MB · 500 pages
+            </span>
           </>
         )}
       </label>
@@ -179,7 +181,7 @@ export function RecordForm({
         }
       }
       setError(message);
-      refresh();
+      if (reserved) refresh();
     } finally {
       control.current = null;
       setPhase("");
@@ -239,6 +241,7 @@ export function RecordForm({
           <label className="label">
             Category
             <select
+              aria-label="Category"
               name="record_type"
               className="field"
               defaultValue={record?.record_type ?? ""}
