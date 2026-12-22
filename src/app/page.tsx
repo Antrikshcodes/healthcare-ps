@@ -111,8 +111,8 @@ export default function Home() {
           ))}
         </nav>
         <Button asChild className="rounded-full px-5 max-sm:hidden">
-          <Link href="/dashboard">
-            Open dashboard <ArrowUpRight />
+          <Link href="/login">
+            Sign in <ArrowUpRight />
           </Link>
         </Button>
         <details className="relative sm:hidden">
@@ -120,7 +120,7 @@ export default function Home() {
             Menu <ChevronDown size={16} />
           </summary>
           <nav className="panel absolute right-0 z-20 grid w-48 p-3 shadow-lg">
-            {[...links, ["Open dashboard", "/dashboard"]].map(([name, url]) => (
+            {[...links, ["Sign in", "/login"]].map(([name, url]) => (
               <a key={url} href={url} className="p-3">
                 {name}
               </a>
@@ -155,7 +155,7 @@ export default function Home() {
               </p>
               <div className="mt-8 flex flex-wrap gap-3 max-[420px]:grid">
                 <Button asChild size="large">
-                  <Link href="/dashboard">
+                  <Link href="/signup">
                     Get Started <ArrowRight />
                   </Link>
                 </Button>
@@ -278,9 +278,9 @@ export default function Home() {
           <Tile icon={ShieldCheck} />
           <h2 className="text-4xl">Explore with fictional data</h2>
           <p className="max-w-xl text-base text-muted">
-            This demo uses sample profiles. Changes reset on refresh. Please
-            leave out personal health details. File storage and live AI are
-            unavailable.
+            Your account profile is saved. Sample care changes reset on refresh.
+            Please leave out personal health details. File storage and live AI
+            are unavailable.
           </p>
         </section>
       </main>
