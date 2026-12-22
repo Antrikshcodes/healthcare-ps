@@ -39,7 +39,7 @@ export const signupSchema = z
 export const passwordSchema = z
   .strictObject({ password, confirm: z.string() })
   .refine(matching, mismatch);
-const nullable = (schema: z.ZodString | z.ZodType<string>) =>
+const nullable = (schema: z.ZodType<string, string>) =>
   z
     .string()
     .trim()

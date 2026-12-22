@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { readSettings, cookieOptions } from "@/lib/supabase/config";
 import { routeRedirect } from "@/lib/auth/routes";
@@ -13,7 +13,9 @@ export async function proxy(request: NextRequest) {
         cookieOptions,
         cookies: {
           getAll: () => request.cookies.getAll(),
-          setAll(updates) {
+          setAll(
+            updates: { name: string; value: string; options: CookieOptions }[],
+          ) {
             for (const { name, value } of updates)
               request.cookies.set(name, value);
             const next = NextResponse.next({ request });
@@ -25,7 +27,8 @@ export async function proxy(request: NextRequest) {
           },
         },
         global: {
-          fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+          fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+            fetch(input, { ...init, cache: "no-store" }),
         },
       });
       // Confirm the account with Auth, including sessions revoked before JWT expiry.

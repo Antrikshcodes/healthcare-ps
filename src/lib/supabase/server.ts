@@ -1,5 +1,5 @@
 import "server-only";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { cookieOptions, readSettings } from "./config";
 
@@ -11,7 +11,9 @@ export async function serverClient({ writable = false } = {}) {
     cookieOptions,
     cookies: {
       getAll: () => jar.getAll(),
-      setAll(updates) {
+      setAll(
+        updates: { name: string; value: string; options: CookieOptions }[],
+      ) {
         // Proxy refreshes cookies for read-only Server Components.
         if (writable)
           for (const { name, value, options } of updates)
@@ -19,7 +21,8 @@ export async function serverClient({ writable = false } = {}) {
       },
     },
     global: {
-      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+      fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+        fetch(input, { ...init, cache: "no-store" }),
     },
   });
 }
