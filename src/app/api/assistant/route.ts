@@ -12,6 +12,32 @@ const requestSchema = z.object({
   messages: z.array(messageSchema).min(1).max(30),
 }).strict();
 
+async function readJsonBounded(request: Request, maxBytes = 160_000): Promise<unknown> {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 function respond(body: unknown, status = 200) {
   return Response.json(body, {
     status,
@@ -40,7 +66,7 @@ export async function POST(request: Request) {
   const account = await verifiedAccount();
   if (!account) return respond({ error: "Sign in to use the assistant." }, 401);
 
-  const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = requestSchema.safeParse(await readJsonBounded(request));
   if (!parsed.success) return respond({ error: "Please send a valid conversation." }, 400);
 
   const apiKey = process.env.OPENAI_API_KEY?.trim();
