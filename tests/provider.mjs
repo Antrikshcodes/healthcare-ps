@@ -1,3 +1,4 @@
+import { recordProvider } from "./record-provider.mjs";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -40,6 +41,7 @@ export async function startProvider(origin) {
     expires_at: Math.floor(Date.now() / 1000) + 3600,
     token_type: "bearer",
   };
+  const records = recordProvider(user.id, origin);
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, origin);
     function send(status, body = {}) {
@@ -53,7 +55,12 @@ export async function startProvider(origin) {
       res.end(JSON.stringify(body));
     }
     if (req.method === "OPTIONS") return send(204);
-    if (req.headers.apikey !== key) return send(403);
+    const authorized =
+      state.active && req.headers.authorization === "Bearer " + token;
+    if (url.pathname.startsWith("/storage/v1/"))
+      return records.storage(req, res, send, url, authorized);
+    if (req.headers.apikey !== key && req.headers.apikey !== records.secret)
+      return send(403);
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const payload = raw ? JSON.parse(raw) : {};
@@ -95,6 +102,12 @@ export async function startProvider(origin) {
         });
       return send(200, session);
     }
+    if (
+      route.startsWith("/rest/v1/") &&
+      !route.endsWith("/profiles") &&
+      (authorized || req.headers.apikey === records.secret)
+    )
+      return records.rest(req, res, send, url, payload);
     if (!state.active || req.headers.authorization !== "Bearer " + token)
       return send(401, {
         message: "Session expired",
@@ -134,9 +147,11 @@ export async function startProvider(origin) {
   const env = {
     NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + server.address().port,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+    SUPABASE_SECRET_KEY: records.secret,
   };
   return {
     env,
+    records: records.state,
     email: user.email,
     password,
     state,
