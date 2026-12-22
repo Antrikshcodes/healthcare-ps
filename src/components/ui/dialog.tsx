@@ -10,6 +10,7 @@ export function Dialog({
   open,
   onOpenChange,
   drawer = false,
+  wide = false,
 }: {
   title: string;
   description: string;
@@ -18,6 +19,7 @@ export function Dialog({
   open?: boolean;
   onOpenChange?: (value: boolean) => void;
   drawer?: boolean;
+  wide?: boolean;
 }) {
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
@@ -28,10 +30,14 @@ export function Dialog({
           className={
             drawer
               ? "fixed inset-y-0 left-0 z-50 w-[min(310px,92vw)] overflow-y-auto bg-white p-5"
-              : "fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[min(460px,92vw)] -translate-1/2 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl"
+              : wide
+                ? "fixed top-1/2 left-1/2 z-50 max-h-[94dvh] w-[min(1080px,96vw)] -translate-1/2 overflow-auto rounded-2xl bg-white p-3 shadow-xl sm:p-5"
+                : "fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[min(460px,92vw)] -translate-1/2 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl"
           }
         >
-          <Modal.Title className="mr-10 text-xl">{title}</Modal.Title>
+          <Modal.Title className="mr-10 wrap-anywhere text-xl">
+            {title}
+          </Modal.Title>
           <Modal.Description className="detail mt-2 mb-5">
             {description}
           </Modal.Description>
